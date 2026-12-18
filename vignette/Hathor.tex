@@ -1,11 +1,12 @@
 % Pollis Domain Packages: Hathor.jl
 % Compile from this folder with: julia -e 'using PollisTeX; display(compile("Hathor.tex"))'
 % The music examples are engraved by resources/music/engrave.py from the sources beside it (Verovio); the page images
-% are scans from Wikimedia Commons, each credited in its caption.
+% are scans from Wikimedia Commons, each credited in its caption; resources/reading holds two crops of test pages of
+% FP-GrandStaff, pages 15 and 83 of its test split, counting from 0.
 \documentclass[style=tufte]{pollis}
 \title{Hathor: reading music scores in Julia}
-\subtitle{What a page of music holds, why a machine finds it harder to read than a page of text, and the formats
-  music is written in}
+\subtitle{What a page of music holds, why a machine finds it harder to read than a page of text, the formats music
+  is written in, and the published models that read it}
 \kicker{Optical Music Recognition}
 \series{Domain Packages}
 \author{2026 Antonio Saragga Seabra}
@@ -16,7 +17,7 @@
 \usepackage{graphicx}
 \usepackage{fancyvrb}
 \usetikzlibrary{arrows.meta,positioning,calc}
-\graphicspath{{resources/music/}{resources/pages/}}
+\graphicspath{{resources/music/}{resources/pages/}{resources/reading/}}
 
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
@@ -33,13 +34,17 @@
 \begin{factsheet}
 \fact{Purpose}{To read the image of a page of music (a printed score, a copyist's fair copy, a composer's autograph)
   and write what it says in a form a computer can play, search and print again.}
-\fact{This part}{What a score holds, for a reader who has never studied music: pitch, duration, what sounds together,
+\fact{Part 1}{What a score holds, for a reader who has never studied music: pitch, duration, what sounds together,
   the marks around the notes, what the page leaves out, a thousand years of notations, handwriting, how a machine
   reads a page, and the formats music is written in.}
+\fact{Part 2}{Reading scores with published models, for a reader who has never studied machine learning: what a
+  model is, how the Sheet Music Transformer reads a page, Hathor reading with it, the published models and the
+  corpora.}
 \fact{Examples}{Engraved with Verovio from the sources in \texttt{resources/music} (Humdrum, ABC, MEI, MusicXML and
   Plaine \& Easie); the tune written in the five formats gives the same 14 notes in each.}
 \fact{Pages}{Scans of manuscripts and prints from the 10th to the 19th century, from Wikimedia Commons, in the public
-  domain but one (CC BY-SA 3.0), each credited where it is shown.}
+  domain but one (CC BY-SA 3.0), each credited where it is shown; and two test pages of FP-GrandStaff, read by
+  Hathor.}
 \end{factsheet}
 
 \tableofcontents
@@ -497,6 +502,7 @@ A recognition system for music goes through the stages a human reader goes throu
 \end{marginfigure}
 
 \subsection{End-to-end models}
+\label{sec:endtoend}
 
 Since 2018 most work has instead trained one network to go from the image straight to an encoding, as text
 recognition goes from the image of a line to its letters. \nmcite{CR2018a}{Calvo-Zaragoza and Rizo (2018)} did it for
@@ -668,8 +674,9 @@ and loses the writing: F\sh\ and G\fl\ are the same key, a tied note is one long
 the beams, slurs, clefs and spelling are gone. MusicXML keeps the writing of modern notation but has no place for
 mensural notation, neumes or the variants of a scholarly edition, which MEI has. \texttt{**kern} is compact and
 easy to analyse but says little about the layout of the page. For a recognition system the choice decides what it
-can keep: Hathor reads into an encoding close to the image and works out the meaning by rule, so that it can write
-MEI for early music and MusicXML for modern scores, and MIDI from either.
+can keep. Hathor's rules for PrIMuS read an encoding close to the image and work out the meaning from it; the Sheet
+Music Transformer of Part~\ref{part:models} writes \texttt{**kern} straight away, from which Verovio writes MEI and
+MIDI.
 
 \section{British and American names}
 \label{sec:glossary}
@@ -701,6 +708,311 @@ use the American ones (Table~\ref{tab:names}).
   \label{tab:names}
 \end{table}
 
+\part{Reading scores with published models}
+\label{part:models}
+
+\section{What a model is}
+
+A recognition model is a calculation that turns an image into a text. The image enters as numbers, the grey of each
+pixel between 0 (black) and 1 (white), and passes through a fixed sequence of steps: multiplications, additions and a
+few simple functions. The steps are chosen by the people who design the model. The numbers each step multiplies by
+or adds, its \term{weights}, are not chosen by anyone: they are learnt. The model Hathor runs has 10,911,989 of
+them.\marginnote{Such a calculation is called a \term{neural network}, after a loose analogy with the cells of the
+brain. Nothing in it is more mysterious than arithmetic; what is hard is to say why a particular set of weights
+works.}
+
+They are learnt by \term{training}. The model is shown pages with their authoritative transcriptions. For each page
+it gives every symbol it could write next a probability, and the training measures how probable it found the right
+one; every weight is then moved a little in the direction that makes the right symbols more probable. Repeated over
+many pages, many times, this turns weights that began at random into weights that read music. Training needs many
+transcribed pages and much computing. Its result is a file of weights, which the authors of a model
+publish; anyone can then read with the model, on an ordinary computer, without training it again. Hathor reads with
+published weights.
+
+A model knows only what its training showed it. The model of the next section was trained on printed piano music:
+it has never seen a handwritten bar, a mensural note or an orchestral score, and it can write only the symbols of
+its vocabulary, which has two clefs, the treble and the bass. A model is taken to a new kind of page by
+\term{fine-tuning}: training its published weights further on a few transcribed pages of that kind, which needs far
+fewer pages than training it from the start.
+
+\section{How the Sheet Music Transformer reads a page}
+\label{sec:smt}
+
+The Sheet Music Transformer for full pages (\nmcite{riosvila2026}{Ríos-Vila et al., 2026}) reads a whole page of
+piano music and writes its \texttt{**kern}, without first finding the staves: it is an end-to-end model
+(Figure~\ref{fig:pipeline}). Its authors published it trained on FP-GrandStaff, 688 pages of piano music engraved
+by computer, as \texttt{smt-fp-grandstaff}. It has two parts, which do two different things
+(Figure~\ref{fig:smt}).
+
+\begin{figure}
+  \centering
+  \begin{tikzpicture}[node distance=6mm and 6mm, every node/.style={font=\small},
+      box/.style={draw=soft, rounded corners=2pt, inner sep=3pt, align=center, text width=29mm, minimum height=14mm},
+      >={Stealth[length=5pt]}]
+    \node[box] (page) {Page image\\{\footnotesize 2,970 × 2,100 pixels}};
+    \node[box, right=of page] (encoder) {Encoder\\{\footnotesize 5.5 million weights}};
+    \node[box, right=of encoder] (grid) {Grid of places\\{\footnotesize 185 × 131, 256 numbers each}};
+    \node[box, below=12mm of grid] (decoder) {Decoder\\{\footnotesize 8 layers,\\ 5.4 million weights}};
+    \node[box, left=of decoder] (token) {Next token\\{\footnotesize the most probable\\ of 181}};
+    \node[box, left=of token] (text) {\texttt{**kern}};
+    \draw[->] (page) -- (encoder);
+    \draw[->] (encoder) -- (grid);
+    \draw[->] (grid) -- node[right, font=\footnotesize] {looked at} (decoder);
+    \draw[->] (decoder) -- (token);
+    \draw[->] (token) -- (text);
+    \draw[->, accent] (token.south) .. controls +(0, -9mm) and +(0, -9mm) .. node[below, font=\footnotesize] {added to the tokens written so far} (decoder.south);
+  \end{tikzpicture}
+  \caption{The Sheet Music Transformer for full pages. The encoder describes the page once; the decoder then writes
+  one token at a time, each time looking at the grid and at the tokens it has written, until it writes the token
+  that ends the transcription.}
+  \label{fig:smt}
+\end{figure}
+
+\subsection{The encoder: describing the page}
+
+The encoder is a ConvNeXt (\nmcite{liu2022}{Liu et al., 2022}), a design for reading images. Its first step looks
+at the page in squares of 4 by 4 pixels; each later step looks at every place together with its neighbours, a
+window of 7 by 7 places, and twice the grid is halved. A page of 2,970 by 2,100 pixels comes out as a grid of 185
+by 131 places, 24,235 in all, each standing for a square of about 16 by 16 pixels and described by 256 numbers.
+These numbers are not shapes a person would name: they are whatever training found useful for writing the
+transcription. To each place are added numbers that say where it lies, its row and its column, so that the
+decoder can tell a note at the top of the page from the same note at the foot.
+
+\subsection{The decoder: writing the transcription}
+
+The decoder is a Transformer (\nmcite{vaswani2017}{Vaswani et al., 2017}), the design of most models that write text.
+It writes the transcription one token at a time, and before each token it does three things, eight times over, once
+in each of its eight layers:
+\begin{enumerate}
+  \item it looks back at the tokens it has written, to know where it is: in which column, after which note;
+  \item it \term{attends} to the page: it gives each of the 24,235 places a weight between 0 and 1, the weights
+  adding up to 1, and takes the average of their descriptions under these weights. A high weight on a few places
+  is the model looking there. It does this four times side by side, with four sets of weights (its four
+  \term{heads}), so that it can look at four places at once, such as a note and the clef that gives it its pitch;
+  \item it works on what it found with a further calculation of its own.
+\end{enumerate}
+At the end it gives a score to each of the 181 tokens of its vocabulary, and the scores are turned into
+probabilities. Hathor takes the most probable token, adds it to the transcription and goes on, until the model
+writes the token that ends it, or after 4,353 tokens, the longest transcription the model was made for. Taking the
+most probable token each time, without going back, is called \term{greedy} decoding; a token once written is never
+revised, so an early mistake can lead to others.
+
+\subsection{Tokens}
+
+\texttt{**kern} is written in columns, one for each stave, the lowest stave on the left, and in lines, one for each
+moment at which something begins (Section~\ref{sec:formats}). The model writes it in small pieces, its
+\term{tokens}: a duration, a dot, a pitch, a beam are each one token, and three more tokens say where the next piece
+goes: to the next column, to the next line, or after a space within the same column, for a chord. Its authors call
+this split \texttt{bekern}. The model's 181 tokens are its whole vocabulary: note values from the semibreve
+(\texttt{1}) to the 128th note (\texttt{128}) and those of tuplets; pitches from \texttt{AAAA} to \texttt{gggg};
+sharps, flats and naturals; beams and ties; rests; bar lines and repeats; two clefs, 15 key signatures and
+22 time signatures; and the tokens that begin and end a transcription. Table~\ref{tab:tokens} reads those of
+one bar.
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{22mm}L@{}}
+    \toprule
+    Token & Means\\
+    \midrule
+    \texttt{*clefG2} & a treble clef (a G clef on the second line)\\
+    \texttt{*k[]} & a key signature with no sharps or flats\\
+    \texttt{*M2/4} & two crotchets to a bar\\
+    \texttt{8}, \texttt{16} & a quaver, a semiquaver: the number is how many of them make a semibreve\\
+    \texttt{.} & a dot, adding half the value\\
+    \texttt{g}, \texttt{gg} & the G above middle C; the G an octave higher. Lower case is middle C and above, each
+    letter doubled an octave higher; upper case is below middle C\\
+    \texttt{L}, \texttt{J} & a beam begins; a beam ends\\
+    \texttt{k} & a short beam, pointing back: the hook of a semiquaver beside a dotted quaver\\
+    \texttt{=} & a bar line\\
+    \texttt{*-} & the end of a column\\
+    \texttt{<t>}, \texttt{<b>} & go to the next column; go to the next line\\
+    \bottomrule
+  \end{tabularx}
+  \caption{The tokens of the bar of Figure~\ref{fig:page15}, as the model writes them.}
+  \label{tab:tokens}
+\end{table}
+
+\subsection{How it was trained}
+
+Its authors trained it in three stages, from easy to hard, which they call \term{curriculum learning}. It first
+learnt to read single systems; then pages made by computer with more and more systems, from two up to seven; then a
+mixture of such pages and the pages it was to read, with more and more of the latter. On the test pages of
+FP-GrandStaff, pages it had not seen, it reads with a character error rate (CER) of 5.6\%, a symbol error rate
+(SER) of 6.9\% and a line error rate (LER) of 12.9\%. The three count errors at three sizes: characters of the
+\texttt{**kern}, symbols (a whole note with its duration and pitch is one), and lines, where a line with any error
+in it is wrong. Trained on pages straight away, without the first two stages, the same model had a CER of 32.1\%.
+
+\section{Reading a page with Hathor}
+\label{sec:reading}
+
+Hathor runs the Sheet Music Transformer in Julia, step by step as its authors' code does, with the weights they
+published. Its first reading downloads them, 44 MB, from Hugging Face, and checks that the file is the one
+published:
+
+\begin{pbox}{Reading a page with the Sheet Music Transformer for full pages.}
+\begin{Verbatim}[fontsize=\footnotesize]
+using Hathor
+model = load_smt()                            # smt-fp-grandstaff
+tokens, text = read_score(model, "page.png")
+print(text)
+\end{Verbatim}
+\end{pbox}
+
+\begin{marginfigure}
+  \includegraphics[width=\linewidth]{fpgs-test-015}
+  \caption{A test page of FP-GrandStaff (number 15, counting from 0): one bar on a great stave, both staves in the
+  treble clef.}
+  \label{fig:page15}
+\end{marginfigure}
+
+On the page of Figure~\ref{fig:page15}, one bar, Hathor writes 63 tokens, which make the \texttt{**kern} below. It
+is the authoritative transcription, token for token. The left column is the lower stave: a dotted quaver G, a
+semiquaver A, a quaver G and two semiquavers, A and B, which fill the two crotchets of the bar; the right column is
+the upper stave, the same an octave higher.
+
+\begin{pbox}{What Hathor reads on the page of Figure~\ref{fig:page15}: the clefs, the key, the time, five moments,
+the bar line and the end, each line one moment, each column one stave.}
+\begin{Verbatim}[fontsize=\footnotesize]
+*clefG2  *clefG2
+*k[]     *k[]
+*M2/4    *M2/4
+8.gL     8.ggL
+16aJk    16aaJk
+8gL      8ggL
+16aL     16aaL
+16bJ     16bbJ
+=        =
+*-       *-
+\end{Verbatim}
+\end{pbox}
+
+\begin{marginfigure}
+  \includegraphics[width=\linewidth]{fpgs-test-083-rests}
+  \caption{Two bars of test page 83 of FP-GrandStaff. In the first, a crotchet, a crotchet rest and a minim rest,
+  sitting on the middle line; in the second, a semibreve rest, hanging from the fourth line. The model read the
+  second as another minim rest: the two are the same small block, told apart only by the side of the line it
+  touches.}
+  \label{fig:rests}
+\end{marginfigure}
+
+Longer pages bring errors, at the rate the authors published. On two more test pages, of 106 and 1,385 tokens,
+Hathor's readings have character error rates of 4.9\% and 5.5\% against their transcriptions. On the first, the
+model wrote the bar line and the line that joins the two voices of the lower stave in the wrong order. On the second, it read semibreve rests as minim rests
+(Figure~\ref{fig:rests}), and further on it lost its place for a few bars, writing their notes a bar late, a mistake
+that greedy decoding carries forward. On the processor of a laptop (an Apple M4, ten cores), the two pages took 5.6
+and 31.4 seconds: from the two, about 3.5 seconds go on the encoder, the same for every page, and about 20
+milliseconds on each token.
+
+\section{The published models}
+
+Table~\ref{tab:models} lists the published models a reader of scores will meet. They are of four kinds. Most are
+end-to-end, like the Sheet Music Transformer, and differ in what they read at once: a stave, a system or a page.
+Some first find the staves or systems with a second model, then read each. Some do not read music at all but sort
+small images into classes, such as the classifiers of the Ricordi archive. And one is an encoder alone, to which a
+reader is added and trained. Their weights are open, to download as Hathor does, or \term{gated}: given to those who
+create an account and accept the authors' terms.
+
+\begin{table}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}P{30mm}LP{17mm}P{11mm}@{}}
+    \toprule
+    Model & Reads & Writes & Weights\\
+    \midrule
+    Sheet Music Transformer (\nmcite{riosvila2024}{Ríos-Vila, Calvo-Zaragoza and Paquet, 2024}) & one system of
+    printed piano music; trained also on photographs of systems, and on string quartets & \texttt{**kern} & open\\
+    Sheet Music Transformer for full pages (\nmcite{riosvila2026}{Ríos-Vila et al., 2026}) & a whole page of
+    printed piano music; trained on FP-GrandStaff and, separately, on scans of Polish scores & \texttt{**kern} &
+    open\\
+    Jazzmus (\nmcite{martinezsevilla2025}{Martinez-Sevilla et al., 2025}) & handwritten jazz lead sheets, the
+    melody and its chord symbols: the Sheet Music Transformer fine-tuned on JAZZMUS & \texttt{**kern} & open\\
+    Zeus (\nmcite{mayer2024}{Mayer et al., 2024}) & one stave or great stave, printed or photographed; later
+    versions, handwritten staves & MusicXML, written in a line & open\\
+    Transcoda (\nmcite{dratschuk2026}{Dratschuk and Swoboda, 2026}) & a whole page, trained only on pages made by
+    computer; what it writes is held to the grammar of \texttt{**kern} & \texttt{**kern} & open\\
+    LEGATO 2 (\nmcite{yang2026}{Yang et al., 2026}) & printed scores of one or more pages: a second model finds the
+    systems, then each is read & ABC & gated\\
+    homr & photographs and PDFs: the staves are found, then each is read & MusicXML & open\\
+    Ricordi classifiers (\nmcite{simonetta2024}{Simonetta et al., 2024}) & small images of autographs: music or
+    noise, or one of 11 classes, such as notes, clefs, erasures and the composer's annotations & classes, not notes
+    & open\\
+    MuSViT (\nmcite{penarrubia2026}{Peñarrubia et al., 2026}) & an encoder alone, trained on 9.7 million pages of
+    IMSLP by hiding parts of each and guessing them, which needs no transcriptions; a reader is added to it & --- &
+    gated\\
+    \bottomrule
+  \end{tabularx}
+  \caption{Published models for reading scores. Hathor runs the second.}
+  \label{tab:models}
+\end{table}
+
+They write \texttt{**kern}, MusicXML in a line, or ABC: to compare two on one page, both readings are first put
+into one format.
+
+\section{The corpora}
+
+A \term{corpus}, for recognition, is a set of pages with their authoritative transcriptions: what a model is
+trained on, and what it is measured on. There are three kinds, and the difference between them matters more than
+their size.
+\begin{itemize}
+  \item \textbf{Made by computer.} Encodings are engraved by a program such as Verovio, so every transcription is
+  exact and there can be as many pages as wanted. But the pages are cleaner than any real one, and a model trained
+  only on them reads real pages worse; some are distorted on purpose to look like photographs or old paper.
+  \item \textbf{Scanned.} Real pages from libraries, transcribed by hand: few, slow to make, and the only fair test.
+  \item \textbf{Handwritten.} Pages written by hand, by musicians asked to copy music for the corpus or by the
+  copyists and composers of the past.
+\end{itemize}
+Table~\ref{tab:corpora} lists those that matter for Hathor, and two libraries from which more can be made.
+
+\begin{table}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}P{25mm}LP{21mm}P{16.5mm}@{}}
+    \toprule
+    Corpus & What & Size & Kind\\
+    \midrule
+    PrIMuS (\nmcite{CR2018a}{Calvo-Zaragoza and Rizo, 2018}) & the opening bars of real pieces, from the RISM
+    catalogue, one stave each & 87,678 staves & by computer\\
+    GrandStaff (\nmcite{RRIC2023a}{Ríos-Vila et al., 2023}) & piano music, one system each; and the same, distorted
+    to look like photographs & 53,882 systems & by computer\\
+    FP-GrandStaff (\nmcite{riosvila2026}{Ríos-Vila et al., 2026}) & whole pages of piano music, put together from
+    the systems of GrandStaff & 688 pages & by computer\\
+    Polish Digital Scores (\nmcite{riosvila2026}{Ríos-Vila et al., 2026}) & scans of Polish printed scores & 117
+    pages & scanned\\
+    OLiMPiC (\nmcite{mayer2024}{Mayer et al., 2024}) & songs with piano of the OpenScore Lieder corpus, engraved
+    for training; scans of the same songs from IMSLP for testing & --- & both\\
+    Sheet Music Benchmark (\nmcite{martinezsevilla2025b}{Martinez-Sevilla et al., 2025b}) & printed pages of
+    several kinds of texture, made for measuring & 685 pages & scanned and by computer\\
+    MusiCorpus (\nmcite{torras2026}{Torras et al., 2026}) & historical pages from libraries, museums and archives,
+    mostly handwritten & 1,309 pages & scanned\\
+    JAZZMUS (\nmcite{martinezsevilla2025}{Martinez-Sevilla et al., 2025}) & jazz lead sheets written by students
+    and musicians & 293 sheets, 2,021 staves & handwritten\\
+    CVC-MUSCIMA (\nmcite{fornes2012}{Fornés et al., 2012}) & the same 20 pages copied by 50 musicians & 1,000
+    pages & handwritten\\
+    MUSCIMA++ (\nmcite{hajic2017}{Hajič and Pecina, 2017}) & pages of CVC-MUSCIMA with every symbol and its
+    relations to the others marked & 140 pages & handwritten\\
+    Ricordi archive (\nmcite{simonetta2024b}{Simonetta et al., 2024b}) & small images cut from the autographs of
+    Verdi, Puccini and others, each with its class & more than 198,000 images & handwritten\\
+    SEILS, GUATEMALA & white mensural notation: a print of 1582 and a manuscript & 1,136 and 3,260 staves & scanned\\
+    \midrule
+    PDMX (\nmcite{long2025}{Long et al., 2025}) & public-domain scores written by the users of MuseScore, as
+    MusicXML: encodings to engrave pages from & 254,077 scores & encodings only\\
+    IMSLP & scans of printed editions and manuscripts out of copyright, without transcriptions & about 805,000
+    scores of 243,000 works & scanned\\
+    \bottomrule
+  \end{tabularx}
+  \caption{Corpora for reading scores, and, below the line, two libraries. A dash: a size not checked.}
+  \label{tab:corpora}
+\end{table}
+
+\section{From print to handwriting}
+
+Printed piano music is read well: about one character in eighteen wrong, on pages like those the model was trained
+on. Other printed music, an orchestral score, a song with its words, an edition of the 18th century, is read less
+well; the Sheet Music Benchmark and MusiCorpus measure by how much. A copyist's fair copy is close to print, and
+there fine-tuning on a few pages helps most. Handwritten jazz lead sheets have a reader of their own. A composer's
+autograph has none: the classifiers of the Ricordi archive can find the music among the noise of the scan and mark
+the erasures and the composer's annotations, so that a reader, or a person, knows where to look. For mensural
+notation no published reader was found.
+
 \backmatter
 \section{References}
 \small
@@ -712,6 +1024,8 @@ definitions, metrics, and page images. \emph{Journal of New Music Research}, 44(
 recognition. \emph{ACM Computing Surveys}, 53(4), 1--35. \nmdoi{10.1145/3397499}}
 \nmref{CR2018a}{Calvo-Zaragoza, J. and Rizo, D. (2018). End-to-end neural optical music recognition of monophonic
 scores. \emph{Applied Sciences}, 8(4), 606. \nmdoi{10.3390/app8040606}}
+\nmref{dratschuk2026}{Dratschuk, D. and Swoboda, P. (2026). Transcoda: end-to-end zero-shot optical music recognition via
+data-centric synthetic training. arXiv preprint. \nmdoi{10.48550/arXiv.2605.10835}}
 \nmref{fornes2012}{Fornés, A., Dutta, A., Gordo, A. and Lladós, J. (2012). CVC-MUSCIMA: a ground truth of
 handwritten music score images for writer identification and staff removal. \emph{International Journal on Document
 Analysis and Recognition (IJDAR)}, 15(3), 243--251. \nmdoi{10.1007/s10032-011-0168-2}}
@@ -722,6 +1036,25 @@ recognition. \emph{2017 14th IAPR International Conference on Document Analysis 
 lessons. \emph{Computer Music Journal}, 26(2), 11--26. \nmdoi{10.1162/014892602760137158}}
 \nmref{kurek2026}{Kurek, D. and Hajič, J., Jr. (2026). Towards a foundational model for recognising diastematic
 Gregorian notation. arXiv preprint. \nmdoi{10.48550/arXiv.2606.31454}}
+\nmref{liu2022}{Liu, Z., Mao, H., Wu, C.-Y., Feichtenhofer, C., Darrell, T. and Xie, S. (2022). A ConvNet for the 2020s.
+\emph{2022 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}, 11966--11976.
+\nmdoi{10.1109/CVPR52688.2022.01167}}
+\nmref{long2025}{Long, P., Novack, Z., Berg-Kirkpatrick, T. and McAuley, J. (2025). PDMX: a large-scale public domain
+MusicXML dataset for symbolic music processing. \emph{ICASSP 2025 -- 2025 IEEE International Conference on Acoustics,
+Speech and Signal Processing}, 1--5. \nmdoi{10.1109/ICASSP49660.2025.10890217}}
+\nmref{martinezsevilla2025}{Martinez-Sevilla, J. C., Foscarin, F., Garcia-Iasci, P., Rizo, D., Calvo-Zaragoza, J. and Widmer, G.
+(2025). Optical music recognition of jazz lead sheets. \emph{Proceedings of the 26th International Society for Music
+Information Retrieval Conference (ISMIR 2025)}. \nmdoi{10.48550/arXiv.2509.05329}}
+\nmref{martinezsevilla2025b}{Martinez-Sevilla, J. C., Cerveto-Serrano, J., Luna, N., Chapman, G., Sapp, C., Rizo, D. and
+Calvo-Zaragoza, J. (2025). Sheet Music Benchmark: standardized optical music recognition evaluation.
+\emph{Proceedings of the 26th International Society for Music Information Retrieval Conference (ISMIR 2025)}.
+\nmdoi{10.48550/arXiv.2506.10488}}
+\nmref{mayer2024}{Mayer, J., Straka, M., Hajič, J., Jr. and Pecina, P. (2024). Practical end-to-end optical music recognition
+for pianoform music. \emph{Document Analysis and Recognition -- ICDAR 2024}, Lecture Notes in Computer Science, 55--73.
+\href{https://doi.org/10.1007/978-3-031-70552-6_4}{\color{accent}doi:10.1007/978-3-031-70552-6\_4}}
+\nmref{penarrubia2026}{Peñarrubia, C., Ríos-Vila, A., Fuentes-Martínez, E., Martinez-Sevilla, J. C., Castellanos, F. J.,
+Alfaro-Contreras, M. and Calvo-Zaragoza, J. (2026). MuSViT: a foundation vision model for sheet music
+representation. \emph{European Conference on Computer Vision (ECCV 2026)}. \nmdoi{10.48550/arXiv.2606.31811}}
 \nmref{pugin2014}{Pugin, L., Zitellini, R. and Roland, P. (2014). Verovio: a library for engraving MEI music
 notation into SVG. \emph{Proceedings of the 15th International Society for Music Information Retrieval Conference
 (ISMIR 2014)}, Taipei. \nmdoi{10.5281/zenodo.1417589}}
@@ -731,11 +1064,23 @@ recognition for pianoform sheet music. \emph{International Journal on Document A
 \nmref{riosvila2024}{Ríos-Vila, A., Calvo-Zaragoza, J. and Paquet, T. (2024). Sheet Music Transformer: end-to-end
 optical music recognition beyond monophonic transcription. \emph{Document Analysis and Recognition -- ICDAR 2024},
 Lecture Notes in Computer Science, 20--37. \href{https://doi.org/10.1007/978-3-031-70552-6_2}{\color{accent}doi:10.1007/978-3-031-70552-6\_2}}
+\nmref{riosvila2026}{Ríos-Vila, A., Calvo-Zaragoza, J., Rizo, D. and Paquet, T. (2026). End-to-end full-page optical music
+recognition for pianoform sheet music. \emph{International Journal of Computer Vision}, 134(2), 49.
+\nmdoi{10.1007/s11263-025-02654-6}}
 \nmref{simonetta2024}{Simonetta, F., Mondal, R., Ludovico, L. A. and Ntalampiras, S. (2024). Optical music
 recognition in manuscripts from the Ricordi Archive. \emph{Audio Mostly 2024 -- Explorations in Sonic Cultures},
 260--269. ACM. \nmdoi{10.1145/3678299.3678324}}
 \nmref{simonetta2024b}{Simonetta, F., Mondal, R., Ludovico, L. A. and Ntalampiras, S. (2024). Handwritten Opera
 OMR. Dataset, code and model weights, CC BY-SA 4.0. Zenodo. \nmdoi{10.5281/zenodo.11186096}}
+
+\nmref{torras2026}{Torras, P., Mayer, J., Badal, C., Dvořáková, M., Herzanová Vlková, M., Asbert, G., Dvořák, V., Šomorjai,
+S., Hajič, J., Jr. and Fornés, A. (2026). A dataset for the recognition of historical and handwritten music scores
+in Western notation. arXiv preprint, under review. \nmdoi{10.48550/arXiv.2605.18436}}
+\nmref{vaswani2017}{Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł. and Polosukhin, I.
+(2017). Attention is all you need. \emph{Advances in Neural Information Processing Systems 30 (NeurIPS 2017)}.
+\nmdoi{10.48550/arXiv.1706.03762}}
+\nmref{yang2026}{Yang, G., Zheng, B. S., Ebert, V. and Smith, N. A. (2026). LEGATO 2: toward multimodal sheet music recognition
+and understanding. arXiv preprint. \nmdoi{10.48550/arXiv.2607.05769}}
 
 \makecredit
 \end{document}

@@ -6,8 +6,14 @@ authors = ["Antonio Saragga Seabra"]
 [deps]
 CodecZlib = "944b1d66-785c-5afd-91f1-9de20f533193"
 Downloads = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+NNlib = "872c559c-99b0-510c-b3b7-b6c96a88d5cd"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
 Seshat = "c4158f39-fa67-4ebc-83e4-d9175d156aae"
+SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 Tar = "a4e569a6-e804-4fa4-b0f3-eef7a1d5b13e"
 
 [sources]
@@ -16,8 +22,14 @@ Seshat = {path = "../Seshat.jl"}
 [compat]
 CodecZlib = "0.7"
 Downloads = "1"
+JSON = "0.21, 1"
+LinearAlgebra = "1"
+NNlib = "0.9"
 Random = "1"
+SHA = "0.7, 1"
 Seshat = "0.1.86"
+SpecialFunctions = "2"
+Statistics = "1.11.5"
 Tar = "1"
 julia = "1.10"
 

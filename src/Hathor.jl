@@ -10,12 +10,31 @@ module Hathor
 using Seshat
 using Seshat: TrainingLine, PendingImage, line_image, read_lines
 using CodecZlib, Downloads, Random, Tar
+import JSON, LinearAlgebra, NNlib, SHA, SpecialFunctions
+using Statistics: mean, median, std
 
 export Stave, PRIMUS_ADDRESS, download_primus, primus_staves, stave_text, split_staves, training_lines, stave_model
 export semantic_tokens, train_stave_model, stave_error_rates
+export SMTModel, SMT_MODELS, download_smt, load_smt, read_score
+export HOMR_MODELS, download_homr, HomrTransformer, HomrSymbol, load_homr_transformer, read_stave
+export HOMR_CLASSES, HomrSegnet, load_homr_segnet, segment_page, HomrPage, homr_page, HomrBox, HomrNotehead, HomrSymbols, homr_symbols, HomrStave, HomrStavePoint, homr_staves
 
 include("primus.jl")
 include("semantic.jl")
 include("base_models.jl")
+include("smt.jl")
+include("zip.jl")
+include("onnx_tensors.jl")
+include("opencv.jl")
+include("geometry.jl")
+
+# homr, ported: AGPL-3.0 with the homr app permission (src/homr/models.jl)
+include("homr/models.jl")
+include("homr/vocabulary.jl")
+include("homr/transformer.jl")
+include("homr/segnet.jl")
+include("homr/page.jl")
+include("homr/shapes.jl")
+include("homr/staves.jl")
 
 end
