@@ -1,3 +1,4 @@
 Manifest.toml
 .DS_Store
 /vignette/*.pdf
+/vignette/*.log
