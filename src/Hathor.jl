@@ -8,13 +8,14 @@ incipits of one stave each, in the agnostic and semantic encodings of Calvo-Zara
 module Hathor
 
 using Seshat
-using Seshat: TrainingLine, PendingImage, line_image
+using Seshat: TrainingLine, PendingImage, line_image, read_lines
 using CodecZlib, Downloads, Random, Tar
 
 export Stave, PRIMUS_ADDRESS, download_primus, primus_staves, stave_text, split_staves, training_lines, stave_model
-export semantic_tokens
+export semantic_tokens, train_stave_model, stave_error_rates
 
 include("primus.jl")
 include("semantic.jl")
+include("base_models.jl")
 
 end
