@@ -1,0 +1,13 @@
+# The vignette of Hathor.jl, shown in Help > Documentation > Domain Package Vignettes once the package is installed.
+article = ""
+author = "Antonio Saragga Seabra"
+citation = ""
+description = "What a page of music holds, for a reader who has never studied music: pitch, duration, what sounds together, the marks around the notes, what the page leaves out, a thousand years of notations, handwriting, how a machine reads a score, and the formats music is written in, illustrated with examples engraved by Verovio and with pages of manuscripts and prints from the 10th to the 19th century"
+license = "MIT"
+method = "Optical music recognition"
+package = "Hathor"
+repository = ""
+source = "Hathor.tex"
+title = "Hathor: reading music scores in Julia"
+topic = "Optical Music Recognition"
+version = "0.1.0"

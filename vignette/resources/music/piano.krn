@@ -1,0 +1,25 @@
+!! Ah ! vous dirai-je, maman, for piano: the two hands on a great stave
+**kern	**kern
+*clefF4	*clefG2
+*k[]	*k[]
+*M4/4	*M4/4
+=1	=1
+2C 2G	4c
+.	4c
+2E 2G	4g
+.	4g
+=2	=2
+2F 2A	4a
+.	4a
+2E 2G	2g
+=3	=3
+2F 2A	4f
+.	4f
+2C 2G	4e
+.	4e
+=4	=4
+2GG 2B	4d
+.	4d
+2C 2E	2c
+==	==
+*-	*-

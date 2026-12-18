@@ -1,0 +1,741 @@
+% Pollis Domain Packages: Hathor.jl
+% Compile from this folder with: julia -e 'using PollisTeX; display(compile("Hathor.tex"))'
+% The music examples are engraved by resources/music/engrave.py from the sources beside it (Verovio); the page images
+% are scans from Wikimedia Commons, each credited in its caption.
+\documentclass[style=tufte]{pollis}
+\title{Hathor: reading music scores in Julia}
+\subtitle{What a page of music holds, why a machine finds it harder to read than a page of text, and the formats
+  music is written in}
+\kicker{Optical Music Recognition}
+\series{Domain Packages}
+\author{2026 Antonio Saragga Seabra}
+\date{18 December 2026}
+\license{MIT}
+\contact{contact@pollis.org}
+\credit{Written with Claude Code (Anthropic) in Pollis.}
+\usepackage{graphicx}
+\usepackage{fancyvrb}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\graphicspath{{resources/music/}{resources/pages/}}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\sh}{$\sharp$}
+\newcommand{\fl}{$\flat$}
+\newcommand{\na}{$\natural$}
+\newcommand{\term}[1]{\emph{#1}}
+
+\begin{document}
+\emergencystretch=3em
+
+\maketitle
+
+\begin{factsheet}
+\fact{Purpose}{To read the image of a page of music (a printed score, a copyist's fair copy, a composer's autograph)
+  and write what it says in a form a computer can play, search and print again.}
+\fact{This part}{What a score holds, for a reader who has never studied music: pitch, duration, what sounds together,
+  the marks around the notes, what the page leaves out, a thousand years of notations, handwriting, how a machine
+  reads a page, and the formats music is written in.}
+\fact{Examples}{Engraved with Verovio from the sources in \texttt{resources/music} (Humdrum, ABC, MEI, MusicXML and
+  Plaine \& Easie); the tune written in the five formats gives the same 14 notes in each.}
+\fact{Pages}{Scans of manuscripts and prints from the 10th to the 19th century, from Wikimedia Commons, in the public
+  domain but one (CC BY-SA 3.0), each credited where it is shown.}
+\end{factsheet}
+
+\tableofcontents
+
+\part{What a score holds}
+
+\section{Why music is harder to read than text}
+
+A line of text is a sequence: letters one after another, read from left to right, each standing for itself. A
+recognition model for text, such as those Seshat runs, reads a line and writes its letters in order, and a dictionary
+or a model of the language says whether the result is plausible: \emph{good day} is, \emph{doog yad} is not.
+
+A page of music is not a sequence. It is a set of instructions to performers, laid out in two dimensions: what
+lies to the right comes later, what lies above or below on the same vertical line sounds at the same time, and many
+symbols mean something only together with others, sometimes far away on the page. A note's position on the five
+lines gives its pitch only once the clef at the start of the line is known, and only after the sharps and flats of
+the key and of the bar are taken into account; its shape gives its duration only with its dots, its flags or
+beams, and the brackets of a triplet. \nmcite{calvozaragoza2020}{Calvo-Zaragoza, Hajič and Pacha (2020)} survey why
+optical music recognition, the reading of music by machine, is its own problem and not a variant of text
+recognition, and \nmcite{byrd2015}{Byrd and Simonsen (2015)} show how hard it is even to say what counts as a
+correct reading.\marginnote{The videos in which a score scrolls in time with a recording, such as those of Bach's
+\emph{Air}, are made from a score already typed in by hand, in a format such as MusicXML, and aligned with the
+sound. Nothing in them is read from the image.}
+
+This part explains, for a reader who has never studied music, what a score holds. It is long because the score holds
+a great deal, much of it that a newcomer would not suspect.
+
+\section{Pitch: where a note sits}
+
+\subsection{The stave and the clef}
+
+Music is written on a \term{stave}: five horizontal lines. A note is an oval, its \term{head}, placed on a line or
+in a space between two lines, and the higher it sits, the higher it sounds. Notes too high or too low for the stave
+get short extra lines of their own, \term{leger lines}.
+
+The stave alone says only \emph{higher} and \emph{lower}. Which note a line stands for is set by the
+\term{clef} at the start of the stave. The treble clef (a G clef) curls round the second line from the bottom and
+makes it the G above middle C; the bass clef (an F clef) marks the F below middle C with its two dots; a C clef marks
+middle C on the line its two curves meet. The same position on the stave is therefore a different note under each
+clef (Figure~\ref{fig:clefs}).
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.55\linewidth]{clefs}
+  \caption{The same position, the middle line of the stave, under three clefs: B above middle C under the treble
+  clef, middle C under the alto clef, the D below middle C under the bass clef.}
+  \label{fig:clefs}
+\end{figure}
+
+A clef can change in the middle of a stave, and every note after it changes meaning. A reader of music, human or
+machine, has to remember the last clef seen; a reader of text never has to remember anything of the kind to know
+which letter an \emph{a} is.
+
+\subsection{Sharps, flats and naturals}
+
+Between most neighbouring notes there is a further note, a \term{semitone} away: a \term{sharp} (\sh) before a note
+raises it by a semitone, a \term{flat} (\fl) lowers it, and a \term{natural} (\na) cancels either. Three rules decide
+which notes they affect.
+
+\begin{itemize}
+  \item The \term{key signature}, the sharps or flats written just after the clef, holds for every note of their
+  letter, in every octave, until another key signature replaces it.
+  \item An \term{accidental}, a sharp, flat or natural written before a note, holds for that note and for every
+  later note on the same line or space until the end of the bar.
+  \item At the next bar line the key signature rules again.
+\end{itemize}
+
+So two note heads that look exactly alike, with nothing written before them, can be different notes
+(Figure~\ref{fig:accidentals}). Their meaning depends on symbols to their left: at the start of the line, and earlier
+in the bar.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.65\linewidth]{accidentals}
+  \caption{In G major, whose key signature (the \sh\ on the top line) sharpens every F: the first note is F\sh,
+  the second F\na, the third, with nothing before it, still F\na, because the natural holds to the end of the
+  bar; the first note of the next bar, drawn exactly as the third, is F\sh\ again.}
+  \label{fig:accidentals}
+\end{figure}
+
+\subsection{One sound, two names}
+
+On a piano F\sh\ and G\fl\ are the same key, and a recording cannot tell them apart. On paper they are different
+notes, written in different places, and which one a composer wrote says something about the harmony. This
+\term{spelling} is one of the things a sound file loses and a score keeps; it matters when choosing a format
+(Section~\ref{sec:formats}).
+
+\section{Duration: how long a note lasts}
+
+\subsection{Note values and rests}
+
+The shape of a note says how long it lasts, relative to the others. The longest in everyday use, the
+\term{semibreve}, is a hollow oval; a \term{minim}, half as long, has a stem; a \term{crotchet}, half a minim, is
+filled in; a \term{quaver}, half a crotchet, adds a flag to the stem; a \term{semiquaver} adds two. Each has a
+\term{rest} of the same length, a sign for silence (Figure~\ref{fig:values}).\marginnote{American usage names the
+values by fractions: whole note, half note, quarter note, eighth note, sixteenth note. The tokens of PrIMuS and
+many recognition models use these names (\texttt{note.quarter}); Section~\ref{sec:glossary} lists both.}
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\linewidth]{values}
+  \caption{Each bar lasts as long as the others: one semibreve, two minims, four crotchets, eight quavers, sixteen
+  semiquavers, each above the rests of the same length. The quavers and semiquavers are joined by beams.}
+  \label{fig:values}
+\end{figure}
+
+\subsection{Dots, ties, beams and triplets}
+
+Four further signs change or group durations (Figure~\ref{fig:rhythm}).
+
+\begin{itemize}
+  \item A \term{dot} after a note adds half its length: a dotted crotchet lasts three quavers.
+  \item A \term{tie}, a curve between two notes of the same pitch, makes them one note: the second is not played
+  again, only held. A tie can cross a bar line, which is the only way to hold a note beyond it.
+  \item A \term{beam}, a thick line joining the stems of quavers or shorter notes, replaces their flags and groups
+  them by the beat. It changes nothing in the sound; it only makes the rhythm easier to see.
+  \item A \term{tuplet}, a group marked with a number, squeezes notes into the time of fewer: a \term{triplet} plays
+  three in the time of two.
+\end{itemize}
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.85\linewidth]{rhythm}
+  \caption{A dotted crotchet and a quaver with its flag, a minim tied over the bar line to a crotchet, a triplet of
+  quavers, then four quavers joined by a beam.}
+  \label{fig:rhythm}
+\end{figure}
+
+\subsection{Bars and the time signature}
+
+Vertical \term{bar lines} divide the music into \term{bars} of equal length, and the \term{time signature} at the
+start says how long: its lower number the note value that counts as a beat (4, a crotchet), its upper number how
+many beats a bar holds. In $\frac{4}{4}$ a bar holds four crotchets, and every bar must add up to exactly that.
+
+\begin{example}{The bar arithmetic of Figure~\ref{fig:rhythm}, in fractions of a semibreve.}
+Bar 1: a dotted crotchet, $\tfrac38$, a quaver, $\tfrac18$, and a minim, $\tfrac12$: together $1$.
+Bar 2: the crotchet tied from bar 1, $\tfrac14$, a triplet of quavers, three times $\tfrac1{12}$, that is
+$\tfrac14$, and a minim, $\tfrac12$: together $1$.
+Bar 3: four quavers, $\tfrac48$, and a minim, $\tfrac12$: together $1$.
+\end{example}
+
+This arithmetic is the closest music has to a spelling check, and it is stricter: a bar that does not add up has
+been misread, or was left unfinished by its writer. Text has no such rule; music recognition can use it to find the
+bars most likely to be wrong.
+
+\section{Time runs both ways: what sounds together}
+
+On a page of text one line follows another. In music several things happen at once, and the page shows them one
+above the other.
+
+\begin{itemize}
+  \item A \term{chord}: several note heads on one stem, played together.
+  \item Two or more \term{voices} on one stave, told apart by the direction of their stems.
+  \item Several staves played together, a \term{system}, joined at the left by a brace (one instrument, such as the
+  piano's two hands) or a bracket (a group of instruments). Everything at the same horizontal position across a
+  system sounds at the same moment (Figure~\ref{fig:piano}).
+\end{itemize}
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.9\linewidth]{piano}
+  \caption{\emph{Ah! vous dirai-je, maman} for piano, on a \term{great stave}: the right hand plays the tune, the
+  left hand chords of two notes. Each chord of the left hand sounds with the note of the tune above it.}
+  \label{fig:piano}
+\end{figure}
+
+A reader must therefore read a page in two directions at once: along each stave for the order in time, and down
+each system for what sounds together. An orchestral score has twenty staves or more in a system, and an opera adds
+the singers' words.
+
+\section{Everything else a score holds}
+
+Pitch, duration and what sounds together are the core. Around them a score holds much more
+(Table~\ref{tab:holds}). Most of it is not optional: a performer who ignores it plays the wrong music.
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{25mm}P{30mm}L@{}}
+    \toprule
+    Kind & What it is & Examples\\
+    \midrule
+    Layout & how the music is laid out on the page & staves; systems, joined by a brace or bracket; instrument names; bar lines; bar numbers\\
+    Frame of reference & what gives the notes their meaning & clefs; key signatures; time signatures; changes of any of them in the middle of a piece\\
+    Simultaneity & what sounds together & chords; two or more voices on one stave; the alignment of the staves of a system\\
+    Silence & & rests of each length\\
+    Joining notes & & ties; slurs (play smoothly, as one phrase); beams; tuplets\\
+    Loudness & dynamics & \emph{p} (soft), \emph{f} (loud), \emph{mf}, \emph{sf}; hairpins for growing louder (crescendo) and softer (diminuendo)\\
+    How each note is played & articulation and ornaments & staccato dots (short), accents, tenuto lines; pauses (hold); trills, mordents, turns; grace notes (appoggiaturas, acciaccaturas)\\
+    Speed and character & tempo and expression & \emph{Adagio}, \emph{Allegro}, metronome marks; \emph{rit.}, \emph{a tempo}; \emph{dolce}, \emph{con fuoco}\\
+    Road map & the order of playing, which differs from the order on the page & repeat signs; first- and second-time bars; \emph{D.C.}, \emph{D.S.}, segno, coda\\
+    Instrument-specific & & the piano's pedal marks; bowings for strings; fingerings; breath marks; \emph{8va} (an octave higher)\\
+    Transposition & written and sounding notes differ & a clarinet in B\fl\ sounds a tone below what is written\\
+    Text & & title, composer; lyrics under the notes, syllable by syllable (all of opera); rehearsal letters\\
+    \bottomrule
+  \end{tabularx}
+  \caption{What a score holds besides pitches, durations and their order.}
+  \label{tab:holds}
+\end{table}
+
+Figure~\ref{fig:marks} shows several of them on four bars, and Figure~\ref{fig:faccio} a printed page of 1872 that
+uses them.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.9\linewidth]{marks}
+  \caption{A tempo, \emph{Andante} (at walking pace); \emph{p}, soft, under a slur over four notes; a hairpin,
+  growing louder; \emph{f}, loud, with two staccato dots, an accent (\textgreater) and a trill (\emph{tr}); a
+  pause over the last note, held longer than written.}
+  \label{fig:marks}
+\end{figure}
+
+\begin{marginfigure}
+  \includegraphics[width=\linewidth]{faccio-aida-1872}
+  \caption{Verdi's \emph{Aida}, the prelude, in Franco Faccio's reduction for piano, printed by Ricordi in Milan
+  about 1872: \emph{Andante mosso} with a metronome mark (a crotchet = 76), \emph{pp}, \emph{cresc.}, slurs, and
+  the plate number 42486 at the foot. Public domain, Wikimedia Commons.}
+  \label{fig:faccio}
+\end{marginfigure}
+
+\section{What the page leaves out}
+
+A score is not a complete description of the music. It relies on conventions every trained musician knows, and a
+reader that takes it literally gets it wrong. Five of them surprise newcomers most.
+
+\subsection{The road map}
+
+The order of the bars on the page is not the order in which they are played. \term{Repeat signs} (a thick and a
+thin bar line with two dots) send the player back; \term{first- and second-time bars} say which ending to play on
+each pass (Figure~\ref{fig:roadmap}); \emph{D.C.} (\emph{da capo}, from the head) sends the player back to the
+start, \emph{D.S.} (\emph{dal segno}) to a sign, and a \term{coda} sign to a closing passage. To play a score, a
+reader has to unfold it first.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.9\linewidth]{roadmap}
+  \caption{Four bars on the page, six played: bars 1 and 2, the first-time bar 3, back to the repeat sign, bars 1
+  and 2 again, then the second-time bar 4, skipping bar 3.}
+  \label{fig:roadmap}
+\end{figure}
+
+\subsection{Abbreviations}
+
+Copyists and engravers save space and ink. A thick bar with a number stands for that many bars of rest; a slash
+between two dots repeats the bar before; slashes across a stem turn one long note into a rapid repetition of short
+ones (Figure~\ref{fig:abbreviations}). In orchestral and opera scores whole parts are written as words: \emph{col
+Basso}, play with the bass line; \emph{a 2}, both players of a pair play this one line. The notes they stand for
+are nowhere on the page.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.8\linewidth]{abbreviations}
+  \caption{Eight bars of rest written as one; a bar of four crotchets; the same bar again, written as one sign;
+  two minims with two slashes across their stems, each played as eight semiquavers on its note.}
+  \label{fig:abbreviations}
+\end{figure}
+
+\subsection{Transposing instruments}
+
+Some instruments do not sound the notes written for them. A clarinet in B\fl\ sounds a tone lower than written, a
+horn in F a fifth lower, a piccolo an octave higher. Their parts are written in another key so that the player's
+fingers stay the same on every instrument of the family (Figure~\ref{fig:transposition}). A reader has to know the
+instrument to know the sound.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.6\linewidth]{transposition}
+  \caption{What a part for clarinet in B\fl\ says (above, in D major) and what it sounds (below, in C major), a
+  tone lower.}
+  \label{fig:transposition}
+\end{figure}
+
+\subsection{What is left to the performer}
+
+Much of what is heard is not written, or is written only approximately: the exact notes of an ornament, which
+depend on the period; the unevenness of quavers in jazz, written as equal; the chords a harpsichordist plays over a
+bass line marked only with figures; the small changes of speed with which a phrase is shaped. A score is an
+instruction to someone who knows the style.\marginnote{Some writing addresses the hands, not the sound: the
+numbers in Bach's \emph{Applicatio} (Figure~\ref{fig:bach}) are fingerings, which finger plays which note.}
+
+\begin{marginfigure}
+  \includegraphics[width=\linewidth]{bach-applicatio}
+  \caption{The start of Bach's \emph{Applicatio} in C major, BWV 994, in his hand, with a fingering over the notes.
+  Public domain, Wikimedia Commons.}
+  \label{fig:bach}
+\end{marginfigure}
+
+\subsection{Scores, parts and reductions}
+
+The same work exists on paper in several forms. The \term{full score} shows every instrument and voice, one stave
+each, and is what a conductor reads. Each player reads only a \term{part}: their own stave, with long rests where
+they are silent. A \term{vocal score} reduces the orchestra to a piano and keeps the singers' staves; it is what an
+opera company rehearses from, and what publishers such as Ricordi printed in the largest numbers. A reduction for
+piano alone, such as Faccio's of the prelude of \emph{Aida} (Figure~\ref{fig:faccio}), keeps the music and loses
+the instruments.
+
+\section{A thousand years of notations}
+
+The notation of the figures so far, common to Western music from about 1600 to today, is one of many. Each of the
+others needs a reader of its own.
+
+\begin{marginfigure}
+  \includegraphics[width=\linewidth]{st-gallen-930}
+  \caption{\emph{Agnus Dei} in the Notker Psalter, St~Gallen, about 930: neumes above the words, without lines.
+  Public domain, Wikimedia Commons.}
+  \label{fig:stgallen}
+\end{marginfigure}
+
+\begin{itemize}
+  \item \textbf{Neumes.} The earliest Western notation, of plainchant, wrote the shape of the melody above the
+  words, without lines: whether the voice rises or falls, and how notes are grouped, but not the exact pitches,
+  which the singers knew by heart (Figure~\ref{fig:stgallen}).
+  \item \textbf{Square notation.} From the 12th century, chant was written on a stave of four lines with square
+  note heads and a C or F clef (Figure~\ref{fig:square}); it gives the pitches but, in chant, not the durations.
+  A model of 2026 reads four collections of chant in this notation with one encoding
+  (\nmcite{kurek2026}{Kurek and Hajič, 2026}).
+  \item \textbf{Mensural notation.} The polyphony of about 1250 to 1600 wrote durations with shapes that look
+  familiar but do not mean what they mean today: whether a note lasts two or three units depends on the mensuration
+  sign and on its neighbours, by the rules of perfection, imperfection and alteration. And the voices were not
+  written one above the other: each had its own place on the open book, and nobody saw them aligned
+  (Figure~\ref{fig:compere}).
+  \item \textbf{Tablature.} Music for lute or guitar was often written not as notes but as the frets to stop on
+  each string: a number on a line is a finger on a string, and the rhythm is shown by signs above
+  (Figure~\ref{fig:kapsberger}). It says how to play, not which note sounds.
+  \item \textbf{Other traditions.} Chinese \emph{jianpu} writes the degrees of the scale as the numbers 1 to 7,
+  with dots for the octave; Indian, Japanese, Korean and Turkish music have notations of their own. Recognition of
+  them by machine has barely begun.
+\end{itemize}
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.48\linewidth]{square-notation-manresa}
+  \caption{Plainchant in square notation on a stave of four lines with an F clef, in a manuscript of the 14th
+  century (Arxiu Comarcal del Bages, Manresa). Photograph by Joan, Wikimedia Commons, CC BY-SA 3.0.}
+  \label{fig:square}
+\end{figure}
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\linewidth]{compere-omnium}
+  \caption{Loyset Compère's motet \emph{Omnium bonorum plena}, about 1470, in white mensural notation: the four
+  voices, the highest (superius), the contratenor, the tenor and the bass (bassus), each written on its own part of
+  the open book. A modern score would put them one above the other. Public domain, Wikimedia Commons.}
+  \label{fig:compere}
+\end{figure}
+
+\begin{marginfigure}
+  \includegraphics[width=\linewidth]{kapsberger-1611}
+  \caption{Italian lute tablature: Kapsberger's \emph{Libro primo d'intavolatura di lauto}, 1611. Each line
+  a string, each number a fret, the rhythm above. Public domain, Wikimedia Commons.}
+  \label{fig:kapsberger}
+\end{marginfigure}
+
+\section{Handwriting}
+
+A printed score is regular: every crotchet head is the same oval, every stave the same height. A handwritten one is
+not, and handwritten scores differ among themselves far more than handwritten texts do.
+
+\begin{itemize}
+  \item A \term{copyist's fair copy} or part, written to be read by players, is neat and regular, close to print.
+  \item A composer's \term{autograph} score is written at speed: note heads become strokes, stems lean, beams are
+  dashes, and symbols crowd and touch (Figure~\ref{fig:beethoven}).
+  \item A \term{sketch} or draft is written for the composer alone: incomplete bars, missing clefs, a melody with
+  its accompaniment left out.
+\end{itemize}
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.85\linewidth]{beethoven-quartet13}
+  \caption{Beethoven's autograph of his String Quartet no.~13, op.~130, third movement, bars 71 and 72 (Bibliothèque
+  nationale de France, MS-34, folio 11v): four staves, for two violins, viola and cello; dynamics (\emph{p}),
+  \emph{arco}, and a note corrected over another. Public domain, Wikimedia Commons.}
+  \label{fig:beethoven}
+\end{figure}
+
+Manuscripts also carry what no print has: erasures, crossed-out passages, slips of paper pasted over a bar, the
+composer's notes to the copyist or the publisher, and revisions in another ink or another hand. These are what make
+them precious. An earlier version of a work often survives under them: the bars a composer crossed out are the
+first version. The archive of the Milan publisher Ricordi holds the autograph scores of 23 of Verdi's 28 operas, of
+all Puccini's operas but one, and of works by Bellini, Rossini, Donizetti and later composers;
+\nmcite{simonetta2024}{Simonetta et al. (2024)} cut 198,000 small images from its scans and trained classifiers to
+tell notes, staves, clefs, erasures and the composer's annotations from the noise of digitisation, and published
+them with the images (\nmcite{simonetta2024b}{Simonetta et al., 2024b}).
+
+Handwritten music has been the subject of competitions only on parts of the problem: taking the stave lines away
+and telling who wrote a page, on CVC-MUSCIMA, 1,000 pages written by 50 musicians
+(\nmcite{fornes2012}{Fornés et al., 2012}). Its symbols and their relations were annotated in MUSCIMA++
+(\nmcite{hajic2017}{Hajič and Pecina, 2017}). Reading a whole handwritten score, from the image to the music, is
+still a problem for research.
+
+\section{How a machine reads a score}
+
+A recognition system for music goes through the stages a human reader goes through without noticing
+(Figure~\ref{fig:pipeline}; \nmcite{calvozaragoza2020}{Calvo-Zaragoza, Hajič and Pacha, 2020}).
+
+\begin{figure}
+  \centering
+  \begin{tikzpicture}[node distance=4mm and 4mm, every node/.style={font=\small},
+      box/.style={draw=soft, rounded corners=2pt, inner sep=3pt, align=center, text width=21mm, minimum height=12mm},
+      >={Stealth[length=5pt]}]
+    \node[box] (page) {Page image};
+    \node[box, right=of page] (staves) {Staves and systems};
+    \node[box, right=of staves] (symbols) {Symbols};
+    \node[box, right=of symbols] (relations) {Relations};
+    \node[box, below=14mm of relations] (meaning) {Meaning};
+    \node[box, left=of meaning] (encoding) {Encoding};
+    \node[box, left=of encoding] (sound) {Sound, print, search};
+    \draw[->] (page) -- (staves);
+    \draw[->] (staves) -- (symbols);
+    \draw[->] (symbols) -- (relations);
+    \draw[->] (relations) -- (meaning);
+    \draw[->] (meaning) -- (encoding);
+    \draw[->] (encoding) -- (sound);
+    \draw[->, accent, dashed] (staves.south) .. controls +(0, -8mm) and +(0, 8mm) .. node[pos=0.5, above right=0pt and 1mm, font=\footnotesize] {end-to-end models} (encoding.north);
+  \end{tikzpicture}
+  \caption{The stages of reading a score. End-to-end models (dashed) go from the image of a stave, a system or a page
+  straight to an encoding, and learn the stages in between.}
+  \label{fig:pipeline}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Staves and systems.} Find the staves on the page and the systems they form, and, in a manuscript,
+  the regions of text, decoration and damage.
+  \item \textbf{Symbols.} Find each symbol, a note head, a stem, a flag, a clef, a sharp, a dot, and say what it is.
+  The classifiers of the Ricordi archive work at this stage.
+  \item \textbf{Relations.} Say which symbols belong together: this stem to this head, this beam to these stems,
+  this sharp to this note, this dot to this head and not to the one below. MUSCIMA++ records these relations as a
+  graph (Figure~\ref{fig:graph}).
+  \item \textbf{Meaning.} Work out the pitch of each note from the clef, the key signature and the accidentals
+  carried through the bar, and its duration from its shape, dots, ties and tuplet: by rule, as Hathor's rules
+  do from the shapes and positions of PrIMuS.
+  \item \textbf{Encoding.} Write the result in a format (Section~\ref{sec:formats}) from which it can be played,
+  printed again or searched.
+\end{enumerate}
+
+\begin{marginfigure}
+  \begin{tikzpicture}[x=6mm, y=6mm, every node/.style={font=\scriptsize}]
+    \foreach \y in {0,1,2,3,4} { \draw[soft] (-1.5, \y) -- (5, \y); }
+    \fill[rotate around={20:(0,1)}] (0,1) ellipse (0.5 and 0.35);
+    \fill[rotate around={20:(3,2)}] (3,2) ellipse (0.5 and 0.35);
+    \draw[thick] (0.45,1.1) -- (0.45,4.6);
+    \draw[thick] (3.45,2.1) -- (3.45,4.6);
+    \draw[line width=2.5pt] (0.45,4.5) -- (3.45,4.5);
+    \node at (-0.95,1) {$\sharp$};
+    \fill (4.1,2.5) circle (0.12);
+    \draw[accent] (0.15,0.75) -- (0.8,-0.4) node[below, text=accent] {head};
+    \draw[accent] (-0.95,0.55) -- (-1.3,-0.4) node[below, text=accent] {sharp};
+    \draw[accent] (3.45,3.6) -- (4.4,3.6) node[right, text=accent] {stem};
+    \draw[accent] (4.1,2.3) -- (4.6,1) node[below, text=accent] {dot};
+    \draw[accent] (1.95,4.6) -- (1.95,5.6) node[above, text=accent] {beam};
+  \end{tikzpicture}
+  \caption{Five kinds of symbol for two notes: two heads, two stems, a beam, a sharp, a dot. Reading them is
+  linking them: the sharp to the first head, the dot to the second, both stems to the beam, which makes both
+  notes quavers.}
+  \label{fig:graph}
+\end{marginfigure}
+
+\subsection{End-to-end models}
+
+Since 2018 most work has instead trained one network to go from the image straight to an encoding, as text
+recognition goes from the image of a line to its letters. \nmcite{CR2018a}{Calvo-Zaragoza and Rizo (2018)} did it for
+single staves, with PrIMuS, a collection of 87,678 incipits (the opening bars of real pieces, from the RISM
+catalogue of musical sources) engraved by computer; \nmcite{RRIC2023a}{Ríos-Vila et al. (2023)} for systems of
+piano music, and the Sheet Music Transformer of \nmcite{riosvila2024}{Ríos-Vila, Calvo-Zaragoza and Paquet (2024)}
+for whole systems and, later, whole pages.
+
+Such a model has to be told what to write, and there are two choices, which Calvo-Zaragoza and Rizo named
+(Table~\ref{tab:encodings}). An \term{agnostic} encoding writes what the image shows, each symbol's shape and its
+line or space, and leaves the meaning to rules. A \term{semantic} encoding writes the music: the pitch and duration
+of each note. The first is closer to the image, the second to the sound.
+
+\begin{table}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}P{27mm}LL@{}}
+    \toprule
+    In the image & Agnostic & Semantic\\
+    \midrule
+    treble clef & \texttt{clef.G-L2} & \texttt{clef-G2}\\
+    time signature $\frac44$ & \texttt{digit.4-L4} \texttt{digit.4-L2} & \texttt{timeSignature-4/4}\\
+    a crotchet on the first leger line below & \texttt{note.quarter-L0} & \texttt{note-C4\_quarter}\\
+    a crotchet on the second line & \texttt{note.quarter-L2} & \texttt{note-G4\_quarter}\\
+    a minim on the second line & \texttt{note.half-L2} & \texttt{note-G4\_half}\\
+    a bar line & \texttt{barline-L1} & \texttt{barline}\\
+    \bottomrule
+  \end{tabularx}
+  \caption{The first bars of \emph{Ah! vous dirai-je, maman} in the two encodings of PrIMuS. \texttt{L2} is the
+  second line from the bottom, \texttt{S2} the space above it, \texttt{L0} the first leger line below. Hathor's
+  rules turn the agnostic tokens of the whole tune into its semantic ones.}
+  \label{tab:encodings}
+\end{table}
+
+\subsection{Measuring a reading}
+
+A reading is measured, as in text recognition, by the \term{symbol error rate}: the symbols to insert, delete or
+replace to turn what was read into an authoritative transcription, over the symbols of that transcription. It needs
+pages transcribed by hand, and its value depends on the encoding: a sharp misread is one agnostic error, but in a
+semantic encoding it changes every note it applies to. The bar arithmetic, the alignment of the staves of a system
+and the rules of the key give checks that text does not have: they do not say what the right reading is, but they
+say where a reading is likely to be wrong.
+
+\section{The formats zoo}
+\label{sec:formats}
+
+Music is written in many formats, made for different purposes: to exchange scores between programs, to edit them as
+a scholar, to analyse them, to engrave them, to play them, or to train a recognition model. Table~\ref{tab:formats}
+lists those a reader of this vignette will meet.
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{24mm}P{25mm}L@{}}
+    \toprule
+    Format & Written as & Made for\\
+    \midrule
+    Page images, PDF & pictures & what libraries and archives hold: the input of recognition\\
+    MusicXML & XML & exchanging scores between notation programs (MuseScore, Sibelius, Finale, Dorico); version 4.0 of 2021\\
+    MNX & JSON & the successor of MusicXML, being written by the same W3C group\\
+    MEI & XML & scholarly editions: variants, sources, editorial changes, and modules for mensural notation and neumes\\
+    Humdrum \texttt{**kern} & text in columns & the analysis of music (\nmcite{huron2002}{Huron, 2002}); \texttt{**mens} for mensural notation\\
+    ABC & text, one tune in a few lines & collections of folk tunes\\
+    Plaine \& Easie & text, one line & the incipits of the RISM catalogue of musical sources\\
+    LilyPond & text, a program's input & engraving with the LilyPond program\\
+    GABC & text & Gregorian chant, for the Gregorio program\\
+    Program files & closed or own formats & MuseScore (\texttt{.mscz}), Sibelius, Finale, Dorico\\
+    MIDI & events in time & playing: which key is pressed, when, how hard, and when released\\
+    Recognition encodings & tokens & training models: the agnostic and semantic encodings of PrIMuS, the \texttt{**kern} pieces of the Sheet Music Transformer\\
+    \bottomrule
+  \end{tabularx}
+  \caption{The formats of written music. Their specifications: MusicXML at \href{https://www.w3.org/2021/06/musicxml40/}{\color{accent}w3.org/2021/06/musicxml40},
+  MNX at \href{https://w3c-cg.github.io/mnx/docs/}{\color{accent}w3c-cg.github.io/mnx}, MEI at
+  \href{https://music-encoding.org/guidelines/v5/content/}{\color{accent}music-encoding.org}, ABC at
+  \href{https://abcnotation.com/wiki/abc:standard:v2.1}{\color{accent}abcnotation.com}, Plaine \& Easie at
+  \href{https://www.iaml.info/plaine-easie-code}{\color{accent}iaml.info}, LilyPond at
+  \href{https://lilypond.org/}{\color{accent}lilypond.org}, GABC at
+  \href{https://gregorio-project.github.io/gabc/}{\color{accent}gregorio-project.github.io}.}
+  \label{tab:formats}
+\end{table}
+
+\subsection{One tune, seven formats}
+
+The four bars of Figure~\ref{fig:tune} are written below in seven formats. The first five were engraved by Verovio
+(\nmcite{pugin2014}{Pugin, Zitellini and Roland, 2014}), which reads them all, and give the same 14 notes; they
+differ in length from four lines to 94.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.75\linewidth]{tune}
+  \caption{\emph{Ah! vous dirai-je, maman}, a French tune of the 18th century, the first four bars.}
+  \label{fig:tune}
+\end{figure}
+
+\begin{pbox}{Plaine \& Easie: the clef, the key, the metre, then the notes, \texttt{'} for the octave of middle C
+and \texttt{4} and \texttt{2} for crotchets and minims, each holding until changed (4 lines).}
+\begin{Verbatim}[fontsize=\footnotesize]
+@clef:G-2
+@keysig:
+@timesig:4/4
+@data:'4CCGG/AA2G/4FFEE/DD2C//
+\end{Verbatim}
+\end{pbox}
+
+\begin{pbox}{ABC: the metre, the default note length (a crotchet), the key, then the notes, capitals the octave of
+middle C, \texttt{2} twice the default (5 lines).}
+\begin{Verbatim}[fontsize=\footnotesize]
+X:1
+M:4/4
+L:1/4
+K:C
+C C G G | A A G2 | F F E E | D D C2 |]
+\end{Verbatim}
+\end{pbox}
+
+\begin{pbox}{Humdrum \texttt{**kern}: one event a line, each with its duration (4 a crotchet) and pitch (\texttt{c}
+middle C), \texttt{=} the bar lines; a second part would be a second column (24 lines; the first bar shown).}
+\begin{Verbatim}[fontsize=\footnotesize]
+**kern
+*clefG2
+*k[]
+*M4/4
+=1
+4c
+4c
+4g
+4g
+\end{Verbatim}
+\end{pbox}
+
+\begin{pbox}{MEI: each note an element with its letter, octave and duration as attributes (15 lines; one note
+shown).}
+\begin{Verbatim}[fontsize=\footnotesize]
+<measure n="1"><staff n="1"><layer n="1">
+  <note pname="c" oct="4" dur="4"/>
+\end{Verbatim}
+\end{pbox}
+
+\begin{pbox}{MusicXML: each note with its pitch, its duration in divisions of a crotchet, and its type, the form
+every notation program reads (94 lines; one note shown).}
+\begin{Verbatim}[fontsize=\footnotesize]
+<note>
+  <pitch><step>C</step><octave>4</octave></pitch>
+  <duration>1</duration>
+  <type>quarter</type>
+</note>
+\end{Verbatim}
+\end{pbox}
+
+\begin{pbox}{LilyPond: the notes relative to the one before (\texttt{g'} the G above), durations holding until
+changed. Not engraved here: Verovio does not read it.}
+\begin{Verbatim}[fontsize=\footnotesize]
+\relative c' { \time 4/4 c4 c g' g | a a g2 | f4 f e e | d d c2 \bar "|." }
+\end{Verbatim}
+\end{pbox}
+
+\begin{pbox}{MIDI: not symbols but events in time, each key by its number (60 middle C, 67 the G above), the
+first three notes shown; there is no clef, no bar line, no beam, no spelling.}
+\begin{Verbatim}[fontsize=\footnotesize]
+time 0   note on  60     time 2   note on  67
+time 1   note off 60     time 3   note off 67
+time 1   note on  60     time 3   note on  67
+time 2   note off 60     ...
+\end{Verbatim}
+\end{pbox}
+
+\subsection{What is lost between formats}
+
+Formats are not equivalent, and converting from one to another can lose what the first held. MIDI keeps the sound
+and loses the writing: F\sh\ and G\fl\ are the same key, a tied note is one long note, a repeat is played out, and
+the beams, slurs, clefs and spelling are gone. MusicXML keeps the writing of modern notation but has no place for
+mensural notation, neumes or the variants of a scholarly edition, which MEI has. \texttt{**kern} is compact and
+easy to analyse but says little about the layout of the page. For a recognition system the choice decides what it
+can keep: Hathor reads into an encoding close to the image and works out the meaning by rule, so that it can write
+MEI for early music and MusicXML for modern scores, and MIDI from either.
+
+\section{British and American names}
+\label{sec:glossary}
+
+This vignette uses the British names. The literature of music recognition, and the tokens of its datasets, mostly
+use the American ones (Table~\ref{tab:names}).
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{30mm}P{34mm}L@{}}
+    \toprule
+    British & American & Meaning\\
+    \midrule
+    stave & staff & the five lines\\
+    great stave & grand staff & the two staves of a piano, joined by a brace\\
+    bar & measure & the music between two bar lines\\
+    leger line & ledger line & a short line above or below the stave\\
+    breve & double whole note & two semibreves\\
+    semibreve & whole note & the longest value in everyday use\\
+    minim & half note & half a semibreve\\
+    crotchet & quarter note & a quarter of a semibreve\\
+    quaver & eighth note & an eighth\\
+    semiquaver & sixteenth note & a sixteenth\\
+    pause & fermata & hold the note longer than written\\
+    tone, semitone & whole step, half step & the distances between notes\\
+    \bottomrule
+  \end{tabularx}
+  \caption{The names of this vignette and their American equivalents.}
+  \label{tab:names}
+\end{table}
+
+\backmatter
+\section{References}
+\small
+
+\nmref{byrd2015}{Byrd, D. and Simonsen, J. G. (2015). Towards a standard testbed for optical music recognition:
+definitions, metrics, and page images. \emph{Journal of New Music Research}, 44(3), 169--195.
+\nmdoi{10.1080/09298215.2015.1045424}}
+\nmref{calvozaragoza2020}{Calvo-Zaragoza, J., Hajič, J., Jr. and Pacha, A. (2020). Understanding optical music
+recognition. \emph{ACM Computing Surveys}, 53(4), 1--35. \nmdoi{10.1145/3397499}}
+\nmref{CR2018a}{Calvo-Zaragoza, J. and Rizo, D. (2018). End-to-end neural optical music recognition of monophonic
+scores. \emph{Applied Sciences}, 8(4), 606. \nmdoi{10.3390/app8040606}}
+\nmref{fornes2012}{Fornés, A., Dutta, A., Gordo, A. and Lladós, J. (2012). CVC-MUSCIMA: a ground truth of
+handwritten music score images for writer identification and staff removal. \emph{International Journal on Document
+Analysis and Recognition (IJDAR)}, 15(3), 243--251. \nmdoi{10.1007/s10032-011-0168-2}}
+\nmref{hajic2017}{Hajič, J., Jr. and Pecina, P. (2017). The MUSCIMA++ dataset for handwritten optical music
+recognition. \emph{2017 14th IAPR International Conference on Document Analysis and Recognition (ICDAR)}, 39--46.
+\nmdoi{10.1109/ICDAR.2017.16}}
+\nmref{huron2002}{Huron, D. (2002). Music information processing using the Humdrum Toolkit: concepts, examples, and
+lessons. \emph{Computer Music Journal}, 26(2), 11--26. \nmdoi{10.1162/014892602760137158}}
+\nmref{kurek2026}{Kurek, D. and Hajič, J., Jr. (2026). Towards a foundational model for recognising diastematic
+Gregorian notation. arXiv preprint. \nmdoi{10.48550/arXiv.2606.31454}}
+\nmref{pugin2014}{Pugin, L., Zitellini, R. and Roland, P. (2014). Verovio: a library for engraving MEI music
+notation into SVG. \emph{Proceedings of the 15th International Society for Music Information Retrieval Conference
+(ISMIR 2014)}, Taipei. \nmdoi{10.5281/zenodo.1417589}}
+\nmref{RRIC2023a}{Ríos-Vila, A., Rizo, D., Iñesta, J. M. and Calvo-Zaragoza, J. (2023). End-to-end optical music
+recognition for pianoform sheet music. \emph{International Journal on Document Analysis and Recognition (IJDAR)},
+26(3), 347--362. \nmdoi{10.1007/s10032-023-00432-z}}
+\nmref{riosvila2024}{Ríos-Vila, A., Calvo-Zaragoza, J. and Paquet, T. (2024). Sheet Music Transformer: end-to-end
+optical music recognition beyond monophonic transcription. \emph{Document Analysis and Recognition -- ICDAR 2024},
+Lecture Notes in Computer Science, 20--37. \href{https://doi.org/10.1007/978-3-031-70552-6_2}{\color{accent}doi:10.1007/978-3-031-70552-6\_2}}
+\nmref{simonetta2024}{Simonetta, F., Mondal, R., Ludovico, L. A. and Ntalampiras, S. (2024). Optical music
+recognition in manuscripts from the Ricordi Archive. \emph{Audio Mostly 2024 -- Explorations in Sonic Cultures},
+260--269. ACM. \nmdoi{10.1145/3678299.3678324}}
+\nmref{simonetta2024b}{Simonetta, F., Mondal, R., Ludovico, L. A. and Ntalampiras, S. (2024). Handwritten Opera
+OMR. Dataset, code and model weights, CC BY-SA 4.0. Zenodo. \nmdoi{10.5281/zenodo.11186096}}
+
+\makecredit
+\end{document}
