@@ -1,0 +1,28 @@
+name = "Hathor"
+uuid = "518ed302-6cf1-4545-ac67-3953a346a5d4"
+version = "0.1.0"
+authors = ["Antonio Saragga Seabra"]
+
+[deps]
+CodecZlib = "944b1d66-785c-5afd-91f1-9de20f533193"
+Downloads = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Seshat = "c4158f39-fa67-4ebc-83e4-d9175d156aae"
+Tar = "a4e569a6-e804-4fa4-b0f3-eef7a1d5b13e"
+
+[sources]
+Seshat = {path = "../Seshat.jl"}
+
+[compat]
+CodecZlib = "0.7"
+Downloads = "1"
+Random = "1"
+Seshat = "0.1.86"
+Tar = "1"
+julia = "1.10"
+
+[extras]
+Test = "8dfa591a-55c9-5ff9-9d77-2e53d9b6dbb5"
+
+[targets]
+test = ["Test"]
