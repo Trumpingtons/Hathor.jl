@@ -53,6 +53,45 @@ const MIDI_TEST_SCORE = """
 </score-partwise>
 """
 
+"""An MEI score of three bars on two staves: in 3/4, a dotted crotchet, a quaver and a chord over a second layer of a minim
+and a rest; a grace note, a triplet of quavers and a minim over a rest of the whole bar; then in 2/4, an editorial
+alternative (a minim, or two crotchets) over another rest of the whole bar; and a triplet written apart from its notes
+(tupletSpan) and a chord, over a copy of the chord and a minim rest whose performed duration is a crotchet (@dur.ppq of
+the stave's 4 pulses to the crotchet)."""
+const MEI_TEST_SCORE = """
+<?xml version="1.0" encoding="UTF-8"?>
+<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1">
+  <meiHead><fileDesc><titleStmt><title>Test Score</title></titleStmt><pubStmt/></fileDesc></meiHead>
+  <music><body><mdiv><score>
+    <scoreDef meter.count="3" meter.unit="4">
+      <staffGrp><staffDef n="1" lines="5" clef.shape="G" clef.line="2"/><staffDef n="2" lines="5" clef.shape="F" clef.line="4" ppq="4"/></staffGrp>
+    </scoreDef>
+    <section>
+      <measure n="1">
+        <staff n="1">
+          <layer n="1"><note pname="c" oct="4" dur="4" dots="1"/><note pname="d" oct="4" dur="8"/><chord dur="4"><note pname="e" oct="4"/><note pname="g" oct="4"/></chord></layer>
+          <layer n="2"><note pname="g" oct="3" dur="2"/><rest dur="4"/></layer>
+        </staff>
+      </measure>
+      <measure n="2">
+        <staff n="1"><layer n="1"><note pname="b" oct="4" dur="8" grace="acc"/><tuplet num="3" numbase="2"><beam><note pname="a" oct="4" dur="8"/><note pname="g" oct="4" dur="8"/><note pname="f" oct="4" dur="8" accid="s"/></beam></tuplet><note pname="e" oct="4" dur="2"/></layer></staff>
+        <staff n="2"><layer n="1"><mRest/></layer></staff>
+      </measure>
+      <scoreDef meter.count="2" meter.unit="4"/>
+      <measure n="3">
+        <staff n="1"><layer n="1"><app><lem><note pname="d" oct="4" dur="2"/></lem><rdg><note pname="d" oct="4" dur="4"/><note pname="c" oct="4" dur="4"/></rdg></app></layer></staff>
+        <staff n="2"><layer n="1"><mRest/></layer></staff>
+      </measure>
+      <measure n="4">
+        <staff n="1"><layer n="1"><note xml:id="t1" pname="c" oct="5" dur="8"/><note pname="b" oct="4" dur="8"/><note xml:id="t3" pname="a" oct="4" dur="8"/><chord xml:id="c1" dur="4"><note pname="f" oct="4"/><note pname="a" oct="4"/></chord></layer></staff>
+        <staff n="2"><layer n="1"><chord copyof="#c1"/><rest dur="2" dur.ppq="4"/></layer></staff>
+        <tupletSpan num="3" numbase="2" startid="#t1" endid="#t3"/>
+      </measure>
+    </section>
+  </score></mdiv></body></music>
+</mei>
+"""
+
 @testset "Hathor.jl" begin
 	@testset "PrIMuS's staves: their names, images and tokens, in the order of their names, and the same again from their index" begin
 		folder = staves_folder(3)
@@ -142,5 +181,19 @@ const MIDI_TEST_SCORE = """
 				[(Int(n.pitch), Int(n.velocity), Int(n.position), Int(n.duration), Int(n.channel)) for n in getnotes(midi.tracks[2], midi.tpq)]) ==
 			((1, 960, 2), [Set([("name", "Test Score"), ("time", 3, 4), ("key", 255, 0), ("tempo", 666667)]), Set([("name", "Piano"), ("program", 0, 2), ("control", 64, 127, 2)])],
 				[(60, 90, 0, 960, 2), (64, 90, 0, 960, 2), (55, 90, 0, 1920, 2), (62, 90, 960, 960, 2), (66, 45, 1920, 960, 2), (58, 72, 2880, 2880, 2)])
+	end
+
+	@testset "An MEI score in time: a dotted note, a chord, a second layer, a grace note, a triplet, rests of whole bars in 3/4 and in 2/4, the readings of an alternative together, a triplet written apart, a copied chord and a performed duration" begin
+		path = joinpath(mktempdir(), "score.mei")
+		write(path, MEI_TEST_SCORE)
+		timeline = mei_timeline(path)
+		@test collect(zip(timeline.measure, timeline.staff, timeline.layer, timeline.kind, timeline.onset, timeline.duration)) == [
+			("1", "1", "1", "note", 0 // 1, 3 // 2), ("1", "1", "1", "note", 3 // 2, 1 // 2), ("1", "1", "1", "chord", 2 // 1, 1 // 1),
+			("1", "1", "1", "note", 2 // 1, 1 // 1), ("1", "1", "1", "note", 2 // 1, 1 // 1), ("1", "1", "2", "note", 0 // 1, 2 // 1), ("1", "1", "2", "rest", 2 // 1, 1 // 1),
+			("2", "1", "1", "note", 3 // 1, 0 // 1), ("2", "1", "1", "note", 3 // 1, 1 // 3), ("2", "1", "1", "note", 10 // 3, 1 // 3), ("2", "1", "1", "note", 11 // 3, 1 // 3),
+			("2", "1", "1", "note", 4 // 1, 2 // 1), ("2", "2", "1", "mRest", 3 // 1, 3 // 1),
+			("3", "1", "1", "note", 6 // 1, 2 // 1), ("3", "1", "1", "note", 6 // 1, 1 // 1), ("3", "1", "1", "note", 7 // 1, 1 // 1), ("3", "2", "1", "mRest", 6 // 1, 2 // 1),
+			("4", "1", "1", "note", 8 // 1, 1 // 3), ("4", "1", "1", "note", 25 // 3, 1 // 3), ("4", "1", "1", "note", 26 // 3, 1 // 3), ("4", "1", "1", "chord", 9 // 1, 1 // 1),
+			("4", "1", "1", "note", 9 // 1, 1 // 1), ("4", "1", "1", "note", 9 // 1, 1 // 1), ("4", "2", "1", "chord", 8 // 1, 1 // 1), ("4", "2", "1", "rest", 9 // 1, 1 // 1)]
 	end
 end

@@ -11,13 +11,14 @@ using Seshat
 using Seshat: TrainingLine, PendingImage, line_image, read_lines
 using CodecZlib, Downloads, Random, Tar
 import EzXML, MIDI
-import JSON, LinearAlgebra, NNlib, SHA, SpecialFunctions
+import JSON, LinearAlgebra, NNlib, SHA, SpecialFunctions, XML2_jll
 using Statistics: mean, median, std
 
 export Stave, PRIMUS_ADDRESS, download_primus, primus_staves, stave_text, split_staves, training_lines, stave_model
 export semantic_tokens, train_stave_model, stave_error_rates
 export SMTModel, SMT_MODELS, download_smt, load_smt, read_score
 export ONNXNetwork, download_music_xml_schema, validate_music_xml, music_xml_timeline, music_xml_midi
+export MEI_EVENTS, mei_timeline, download_mei_schema, validate_mei
 export HOMR_MODELS, download_homr, HomrTransformer, HomrSymbol, load_homr_transformer, read_stave
 export HOMR_CLASSES, HomrSegnet, load_homr_segnet, segment_page, HomrPage, homr_page, HomrBox, HomrNotehead, HomrSymbols, homr_symbols, HomrStave, HomrStavePoint, homr_staves
 export HomrNote, HomrBarLine, homr_place_symbols!, HomrRelations, load_homr_relations, HomrSystem, homr_systems, homr_repair_systems
@@ -37,6 +38,7 @@ include("onnx_network.jl")
 include("music_xml_schema.jl")
 include("music_xml_timeline.jl")
 include("music_xml_midi.jl")
+include("mei.jl")
 include("opencv.jl")
 include("geometry.jl")
 
