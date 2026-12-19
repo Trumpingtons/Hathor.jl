@@ -678,6 +678,16 @@ can keep. Hathor's rules for PrIMuS read an encoding close to the image and work
 Music Transformer of Part~\ref{part:models} writes \texttt{**kern} straight away, from which Verovio writes MEI and
 MIDI.
 
+Hathor reads an MEI file in time. Its \fn{mei\_timeline} gives every note, chord and rest of the staves of a score,
+with the bar, stave and layer it is in, when it starts, from the start of its movement, and how long it lasts, both in
+crotchets and as exact fractions: a quaver of a triplet lasts a third of a crotchet, not 0.333. The notes of a chord
+start and end with it, the readings of different sources that an edition gives at one place (MEI's \texttt{app})
+start together, and a duration given in pulses to the crotchet, as notation programs write it, is taken as the
+duration played. Mensural notation, where the length of a note depends on the notes beside it and on the mensuration,
+is not placed in time. \fn{validate\_mei} checks a file against the schema of MEI 5.1, downloaded the first time and
+checked by its hash, and gives each error with its line; the rules a grammar cannot express, such as that a reference
+names an element of the file, are not checked.
+
 \section{British and American names}
 \label{sec:glossary}
 
