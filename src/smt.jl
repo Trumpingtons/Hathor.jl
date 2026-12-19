@@ -3,6 +3,14 @@
 # Antonio Ríos-Vila, MIT License. Ríos-Vila, Calvo-Zaragoza and Paquet (2024), the SMT; Ríos-Vila, Calvo-Zaragoza, Rizo
 # and Paquet (2025), SMT++, which reads a whole page of piano music.
 #
+# Jazzmus (Martinez-Sevilla, Foscarin, Garcia-Iasci, Rizo, Calvo-Zaragoza and Widmer, 2025), which reads a stave of a
+# handwritten jazz lead sheet, is an SMT fine-tuned on lead sheets, in the code of the first SMT its authors keep
+# (github.com/JuanCarlosMartinezSevilla/ISMIR-Jazzmus, at the commit 643b49c: jazzmus/model/smt/modeling_smt.py,
+# jazzmus/dataset/tokenizer.py and predict.py), Copyright Juan Carlos Martinez-Sevilla, MIT License. Its network is that
+# of SMT++ but for three things: its attention is not scaled by the square root of the size of a head, a ReLU comes
+# before its output layer (a convolution of 1 by 1), and its embedding keeps the 20,578 rows of the SMT it was trained
+# from, of which it writes the first 153. Its tensors are named as in that code (`input_attention.lq`, `ffNet`, `norm1`).
+#
 # An image of a score goes through a ConvNeXt (three stages of 64, 128 and 256 channels, 3, 3 and 9 blocks), which turns
 # it into a grid of 256 numbers for each 16 by 16 pixels; a Transformer decoder of 8 layers then writes the score's
 # tokens one by one, each from the tokens before it and from the grid, until it writes `<eos>`. The decoder's keys over
@@ -12,23 +20,33 @@
 # channels together; the decoder's are (256, positions). A tensor of PyTorch, (rows, ..., columns) row by row, is read
 # as the same values in the reverse order of its dimensions.
 
-"""A model of the SMT family: where its files come from, pinned to a commit, and how its images are prepared."""
+"""
+A model of the SMT family: where its files come from, pinned to a commit, and how its images are prepared: reduced by
+`reduce_ratio`, or scaled to a `height` of pixels (0: read at their size).
+"""
 struct SMTSource
 	repository::String
 	commit::String
 	files::Vector{Pair{String, String}}
 	reduce_ratio::Float64
+	height::Int
 end
 
 """
 The models of the SMT family Hathor reads, by name. `:smt_fp_grandstaff`, SMT++ trained on FP-GrandStaff (pages of
 piano music engraved by Verovio), at the commit 6f8d5c0 of `huggingface.co/PRAIG/smt-fp-grandstaff`, MIT License; its
-pages are read at their size (the `reduce_ratio` of 1.0 of its fine-tuning).
+pages are read at their size (the `reduce_ratio` of 1.0 of its fine-tuning). `:jazzmus`, Jazzmus, which reads one stave
+of a handwritten jazz lead sheet, its melody in `**kern` and its chords in `**mxhm`, at the commit b38466e of
+`huggingface.co/JuanCarlosMartinezSevilla/jazzmus-model`, MIT License; its staves are scaled to 128 pixels high, as
+its authors' `predict.py` scales them.
 """
 const SMT_MODELS = Dict(
 	:smt_fp_grandstaff => SMTSource("PRAIG/smt-fp-grandstaff", "6f8d5c093d218a71117ef51492efc2952adcc217",
 		["config.json" => "5327ddb41605a81d95a974a54d3f8c0f748d30f1b10cfba3afbd292ebc7b36da",
-		 "model.safetensors" => "3b72668235c0519e2258739c736dd97d9e0d4226dbd628eec7891085a3f4c7e2"], 1.0),
+		 "model.safetensors" => "3b72668235c0519e2258739c736dd97d9e0d4226dbd628eec7891085a3f4c7e2"], 1.0, 0),
+	:jazzmus => SMTSource("JuanCarlosMartinezSevilla/jazzmus-model", "b38466e738548cf4d3826a0426d709a711533618",
+		["config.json" => "935aee22d3326bd84dfc67d3f76d13d4ef34d04755e04d6efdd7d531f416d320",
+		 "model.safetensors" => "34588e1c6459517fdda3df24d06b3d9915fdd432d97e6ae4a01aac66097d8f3c"], 1.0, 128),
 )
 
 """
@@ -110,14 +128,16 @@ end
 """
 A model of the SMT family, read by [`load_smt`](@ref): the ConvNeXt that encodes the image and the decoder that writes
 its tokens, with its vocabulary (`vocabulary[id + 1]` is the token `id`) and the limits it was built with: images of at
-most `max_height` by `max_width` pixels, read into at most `max_length` tokens.
+most `max_height` by `max_width` pixels, read into at most `max_length` tokens. `scaled_attention` and `output_relu`
+tell the code of SMT++ from that of the first SMT (Jazzmus's); `height` is the height its images are scaled to (0: read
+at their size); `text` turns the tokens joined into the text of the score.
 """
 struct SMTModel
 	stem::Matrix{Float32}          # (64, 16): the 4 by 4 patches, by column then row, to 64 channels
 	stem_bias::Vector{Float32}
 	stem_norm::SMTNorm
 	stages::Vector{ConvNeXtStage}
-	embedding::Matrix{Float32}     # (256, vocabulary)
+	embedding::Matrix{Float32}     # (256, rows): at least a row for each token of the vocabulary
 	layers::Vector{SMTDecoderLayer}
 	projection::Matrix{Float32}    # (vocabulary, 256)
 	projection_bias::Vector{Float32}
@@ -129,6 +149,10 @@ struct SMTModel
 	max_width::Int
 	max_length::Int
 	reduce_ratio::Float64
+	height::Int
+	scaled_attention::Bool
+	output_relu::Bool
+	text::Vector{Pair{String, String}}
 	name::String
 end
 
@@ -137,14 +161,16 @@ Base.show(io::IO, model::SMTModel) =
 
 """
 	load_smt(name::Symbol = :smt_fp_grandstaff) -> SMTModel
-	load_smt(folder::AbstractString; reduce_ratio = 1.0) -> SMTModel
+	load_smt(folder::AbstractString; reduce_ratio = 1.0, height = 0) -> SMTModel
 
 A model of the SMT family: by its name in [`SMT_MODELS`](@ref), downloaded the first time ([`download_smt`](@ref)), or
-from a folder holding its `config.json` and `model.safetensors`, as the authors publish them.
+from a folder holding its `config.json` and `model.safetensors`, as the authors publish them, in the code of SMT++ or
+in that of the first SMT, which Jazzmus keeps (told apart by the name of the output layer, `decoder.out_layer`).
 """
-load_smt(name::Symbol = :smt_fp_grandstaff) = load_smt(download_smt(name); reduce_ratio = SMT_MODELS[name].reduce_ratio, name = String(name))
+load_smt(name::Symbol = :smt_fp_grandstaff) =
+	load_smt(download_smt(name); reduce_ratio = SMT_MODELS[name].reduce_ratio, height = SMT_MODELS[name].height, name = String(name))
 
-function load_smt(folder::AbstractString; reduce_ratio::Real = 1.0, name::AbstractString = basename(rstrip(folder, '/')))
+function load_smt(folder::AbstractString; reduce_ratio::Real = 1.0, height::Integer = 0, name::AbstractString = basename(rstrip(folder, '/')))
 	config = JSON.parsefile(joinpath(folder, "config.json"))
 	_, tensors = read_safetensors(read(joinpath(folder, "model.safetensors")), joinpath(folder, "model.safetensors"))
 	get(config, "in_channels", 1) == 1 || error("Hathor reads SMT models of one channel, grey images.")
@@ -188,29 +214,53 @@ function load_smt(folder::AbstractString; reduce_ratio::Real = 1.0, name::Abstra
 	d = Int(config["d_model"])
 	ff = Int(config["dim_ff"])
 	vocabulary_size = Int(config["out_categories"])
+	# the code of the first SMT, which Jazzmus keeps: its own names, and an output layer that is a convolution of 1 by 1
+	first_code = haskey(tensors, "decoder.out_layer.weight")
+	projections = first_code ? ("lq", "lk", "lv") : ("q_proj", "k_proj", "v_proj")
 	function attention(key)
-		q, qb = linear("$(key).q_proj", d, d)
-		k, kb = linear("$(key).k_proj", d, d)
-		v, vb = linear("$(key).v_proj", d, d)
+		q, qb = linear("$(key).$(projections[1])", d, d)
+		k, kb = linear("$(key).$(projections[2])", d, d)
+		v, vb = linear("$(key).$(projections[3])", d, d)
 		o, ob = linear("$(key).out_proj", d, d)
 		SMTAttention(q, qb, k, kb, v, vb, o, ob)
 	end
 	layers = map(1:Int(config["num_dec_layers"])) do l
 		key = "decoder.decoder.layers.$(l - 1)"
-		feed, feed_bias = linear("$(key).ffn.0", ff, d)
-		back, back_bias = linear("$(key).ffn.3", d, ff)
-		SMTDecoderLayer(attention("$(key).self_attn"), attention("$(key).cross_attn"),
-			ntuple(i -> norm("$(key).norm_layers.$(i - 1)", d, 1e-5), 3), feed, feed_bias, back, back_bias)
+		if first_code
+			feed, feed_bias = linear("$(key).ffNet.0", ff, d)
+			back, back_bias = linear("$(key).ffNet.3", d, ff)
+			SMTDecoderLayer(attention("$(key).input_attention"), attention("$(key).cross_attention"),
+				ntuple(i -> norm("$(key).norm$(i)", d, 1e-5), 3), feed, feed_bias, back, back_bias)
+		else
+			feed, feed_bias = linear("$(key).ffn.0", ff, d)
+			back, back_bias = linear("$(key).ffn.3", d, ff)
+			SMTDecoderLayer(attention("$(key).self_attn"), attention("$(key).cross_attn"),
+				ntuple(i -> norm("$(key).norm_layers.$(i - 1)", d, 1e-5), 3), feed, feed_bias, back, back_bias)
+		end
 	end
-	embedding = tensor("decoder.embedding.weight", d, vocabulary_size)
-	projection, projection_bias = linear("decoder.vocab_projection", vocabulary_size, d)
+	# the embedding may keep more rows than the vocabulary has tokens (Jazzmus keeps those of the SMT it was trained from)
+	haskey(tensors, "decoder.embedding.weight") || error("$(folder) has no tensor decoder.embedding.weight.")
+	rows = prod(tensors["decoder.embedding.weight"].shape) ÷ d
+	rows >= vocabulary_size || error("The embedding of $(folder) has $(rows) rows, fewer than its $(vocabulary_size) tokens.")
+	embedding = tensor("decoder.embedding.weight", d, rows)
+	projection, projection_bias = if first_code
+		# a convolution of 1 by 1, (out, in, 1): read as (in, out), then turned
+		permutedims(tensor("decoder.out_layer.weight", d, vocabulary_size)), tensor("decoder.out_layer.bias", vocabulary_size)
+	else
+		linear("decoder.vocab_projection", vocabulary_size, d)
+	end
+	# how the tokens joined become the text of the score: SMT++'s `<b>`, `<s>` and `<t>`, or the `untokenize` of
+	# Jazzmus's tokenizer, which also drops the marks of a chord's root and of its extensions
+	text = first_code ? ["<t>" => "\t", "<n>" => "\n", "<s>" => " ", "<chord-pitch>" => "", "<chord-extension>" => ""] :
+		["<b>" => "\n", "<s>" => " ", "<t>" => "\t"]
 	vocabulary = Vector{String}(undef, vocabulary_size)
 	for (id, token) in config["i2w"]
 		vocabulary[parse(Int, id) + 1] = token
 	end
 	SMTModel(stem, stem_bias, stem_norm, stages, embedding, layers, projection, projection_bias, vocabulary,
 		Int(config["w2i"]["<bos>"]), Int(config["w2i"]["<eos>"]), Int(config["num_attn_heads"]),
-		Int(config["maxh"]), Int(config["maxw"]), Int(config["maxlen"]), Float64(reduce_ratio), String(name))
+		Int(config["maxh"]), Int(config["maxw"]), Int(config["maxlen"]), Float64(reduce_ratio), Int(height),
+		!first_code, first_code, text, String(name))
 end
 
 # ---------------------------------------------------------------------------------------------------------- the image
@@ -220,8 +270,12 @@ end
 
 An image as the model reads it, (width, height): turned grey as Pillow turns an RGB image grey (its alpha, if any,
 dropped first, as `convert("RGB")` drops it), each value divided by 255, as the authors' `convert_img_to_tensor`
-prepares it. `image` is a path or Seshat's (bands, width, height) bytes, as `read_image` gives them. A model whose
-images were reduced in training (a `reduce_ratio` other than 1) is not yet read: their reduction is OpenCV's.
+prepares it. `image` is a path or Seshat's (bands, width, height) bytes, as `read_image` gives them. A model with a
+`height` (Jazzmus) has the grey image scaled to that height, its width in proportion, rounded up, and at most
+`max_width`, by bilinear interpolation with its pixels placed as OpenCV's `resize` places them, as its authors'
+`preprocess_staff` scales a stave ([`smt_scaled`](@ref)); the values are kept as fractions, not rounded to bytes. A
+model whose images were reduced in training (a `reduce_ratio` other than 1) is not yet read: their reduction is
+OpenCV's.
 """
 smt_image(model::SMTModel, path::AbstractString) = smt_image(model, read_image(path))
 
@@ -229,9 +283,32 @@ function smt_image(model::SMTModel, image::AbstractArray{UInt8, 3})
 	model.reduce_ratio == 1 || error("$(model.name) reads images reduced by $(model.reduce_ratio) with OpenCV's resize, which Hathor does not have yet.")
 	bands, width, height = size(image)
 	bands in (1, 3, 4) || error("An image of $(bands) bands; Hathor reads grey, RGB and RGBA images.")
+	grey = Float32.(Seshat.grey(Array(image))) ./ 255f0
+	model.height > 0 && return smt_scaled(grey, min(ceil(Int, width * model.height / height), model.max_width), model.height)
 	height <= model.max_height && width <= model.max_width ||
 		error("An image of $(width) by $(height) pixels; $(model.name) reads images of at most $(model.max_width) by $(model.max_height).")
-	Float32.(Seshat.grey(Array(image))) ./ 255f0
+	grey
+end
+
+"""
+	smt_scaled(image, width, height) -> Matrix{Float32}
+
+`image` (width, height) scaled to `width` by `height` by bilinear interpolation, each pixel of the result placed where
+OpenCV's `resize` (`INTER_LINEAR`) places it, their centres matched, the pixels beyond the image the nearest within it.
+"""
+function smt_scaled(image::AbstractMatrix{Float32}, width::Int, height::Int)
+	w, h = size(image)
+	out = Matrix{Float32}(undef, width, height)
+	for row in 1:height
+		y0, fy = Seshat.resize_place(row - 1, h, height)
+		ya, yb = clamp(y0, 0, h - 1) + 1, clamp(y0 + 1, 0, h - 1) + 1
+		for col in 1:width
+			x0, fx = Seshat.resize_place(col - 1, w, width)
+			xa, xb = clamp(x0, 0, w - 1) + 1, clamp(x0 + 1, 0, w - 1) + 1
+			out[col, row] = (1 - fy) * ((1 - fx) * image[xa, ya] + fx * image[xb, ya]) + fy * ((1 - fx) * image[xa, yb] + fx * image[xb, yb])
+		end
+	end
+	out
 end
 
 # -------------------------------------------------------------------------------------------------------- the encoder
@@ -418,10 +495,10 @@ Attention to the image of one query: the keys of the image are its features with
 values the features without, both projected. The projections are applied to the query and to the weighted sum instead
 of to every position, which gives the same products: qᵀ(K m + b) = (Kᵀq)ᵀ m + qᵀb, and Σ p (V m + b) = V (Σ p m) + b.
 """
-function cross_attention(a::SMTAttention, x::Vector{Float32}, state::SMTState, heads::Int)
+function cross_attention(a::SMTAttention, x::Vector{Float32}, state::SMTState, heads::Int, scaled::Bool)
 	d = length(x)
 	dh = d ÷ heads
-	scale = Float32(dh)^-0.5f0
+	scale = scaled ? Float32(dh)^-0.5f0 : 1f0
 	q = a.query * x .+ a.query_bias
 	# each head's query turned back through the key projection: (d, heads)
 	r = Matrix{Float32}(undef, d, heads)
@@ -446,11 +523,14 @@ function cross_attention(a::SMTAttention, x::Vector{Float32}, state::SMTState, h
 	a.output * out .+ a.output_bias
 end
 
-"""Attention of the token at `t` (counted from 1) to itself and the tokens before it, its key and value kept for those after."""
-function self_attention(a::SMTAttention, x::Vector{Float32}, keys::Matrix{Float32}, values::Matrix{Float32}, t::Int, heads::Int)
+"""
+Attention of the token at `t` (counted from 1) to itself and the tokens before it, its key and value kept for those
+after; its scores scaled by the square root of the size of a head if `scaled`, as in SMT++, not in the first SMT.
+"""
+function self_attention(a::SMTAttention, x::Vector{Float32}, keys::Matrix{Float32}, values::Matrix{Float32}, t::Int, heads::Int, scaled::Bool)
 	d = length(x)
 	dh = d ÷ heads
-	scale = Float32(dh)^-0.5f0
+	scale = scaled ? Float32(dh)^-0.5f0 : 1f0
 	q = a.query * x .+ a.query_bias
 	keys[:, t] = a.key * x .+ a.key_bias
 	values[:, t] = a.value * x .+ a.value_bias
@@ -472,14 +552,16 @@ function smt_step!(state::SMTState, model::SMTModel, id::Int, t::Int)
 	d = size(model.embedding, 1)
 	x = model.embedding[:, id + 1] .+ position_1d(d, t - 1)
 	for (l, layer) in enumerate(model.layers)
-		x = x .+ self_attention(layer.self_attention, x, state.keys[l], state.values[l], t, model.heads)
+		x = x .+ self_attention(layer.self_attention, x, state.keys[l], state.values[l], t, model.heads, model.scaled_attention)
 		normalise!(x, layer.norms[1])
-		x = x .+ cross_attention(layer.cross_attention, x, state, model.heads)
+		x = x .+ cross_attention(layer.cross_attention, x, state, model.heads, model.scaled_attention)
 		normalise!(x, layer.norms[2])
 		hidden = max.(layer.feed * x .+ layer.feed_bias, 0f0)
 		x = x .+ (layer.back * hidden .+ layer.back_bias)
 		normalise!(x, layer.norms[3])
 	end
+	# the first SMT passes the decoder's output through a ReLU before its output layer
+	model.output_relu && (x = max.(x, 0f0))
 	model.projection * x .+ model.projection_bias
 end
 
@@ -488,8 +570,9 @@ end
 
 The score in `image` (a path, or Seshat's bytes of an image) as `model` reads it, token by token, each the most likely
 after those before it (greedy decoding, as the authors' `predict`), until `<eos>` or `max_length` tokens. `text` is
-the tokens joined as the authors print them: `<b>` a new line, `<s>` a space, `<t>` a tab; for SMT++ trained on
-FP-GrandStaff it is the score in `**kern`.
+the tokens joined as the authors print them: for SMT++, `<b>` a new line, `<s>` a space, `<t>` a tab, and for SMT++
+trained on FP-GrandStaff it is the score in `**kern`; for Jazzmus, as its tokenizer's `untokenize` joins them, `<n>` a
+new line and `<t>` a tab, the stave's melody in `**kern` and its chords in `**mxhm`.
 """
 function read_score(model::SMTModel, image; max_length::Integer = model.max_length)
 	state = SMTState(model, smt_encode(model, smt_image(model, image)))
@@ -500,7 +583,7 @@ function read_score(model::SMTModel, image; max_length::Integer = model.max_leng
 		id == model.eos && break
 		push!(tokens, model.vocabulary[id + 1])
 	end
-	tokens, replace(join(tokens), "<b>" => "\n", "<s>" => " ", "<t>" => "\t")
+	tokens, replace(join(tokens), model.text...)
 end
 
 """
