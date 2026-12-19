@@ -128,6 +128,40 @@ function small_detector(path)
 	Seshat.save_pytorch_object(path, Dict{Any, Any}("model" => model, "ema" => nothing, "train_args" => Dict{Any, Any}("imgsz" => 64)))
 end
 
+# A piano part of two bars in 3/4 and G major: a dotted crotchet tied to a quaver, a grace note with a slash, a chord on
+# the lower stave and a time it leaves silent (a forward); then a triplet of quavers with a staccato, a minim rest, a
+# second voice of a natural written out on the upper stave, a fermata and a final double bar
+const KERN_TEST_SCORE = """<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes><divisions>6</divisions><key><fifths>1</fifths></key><time><beats>3</beats><beat-type>4</beat-type></time>
+        <staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>
+      <note><pitch><step>D</step><octave>5</octave></pitch><duration>9</duration><tie type="start"/><voice>1</voice><type>quarter</type><dot/><staff>1</staff></note>
+      <note><pitch><step>D</step><octave>5</octave></pitch><duration>3</duration><tie type="stop"/><voice>1</voice><type>eighth</type><staff>1</staff></note>
+      <note><grace slash="yes"/><pitch><step>E</step><octave>5</octave></pitch><voice>1</voice><type>16th</type><staff>1</staff></note>
+      <note><pitch><step>F</step><alter>1</alter><octave>5</octave></pitch><duration>6</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+      <backup><duration>18</duration></backup>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>12</duration><voice>5</voice><type>half</type><staff>2</staff></note>
+      <note><chord/><pitch><step>B</step><octave>3</octave></pitch><duration>12</duration><voice>5</voice><type>half</type><staff>2</staff></note>
+      <forward><duration>6</duration><voice>5</voice><staff>2</staff></forward>
+    </measure>
+    <measure number="2">
+      <note><pitch><step>C</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice><type>eighth</type><time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification><staff>1</staff><beam number="1">begin</beam></note>
+      <note><pitch><step>D</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice><type>eighth</type><time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification><staff>1</staff><beam number="1">continue</beam><notations><articulations><staccato/></articulations></notations></note>
+      <note><pitch><step>E</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice><type>eighth</type><time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification><staff>1</staff><beam number="1">end</beam></note>
+      <note><rest/><duration>12</duration><voice>1</voice><type>half</type><staff>1</staff></note>
+      <backup><duration>18</duration></backup>
+      <note><pitch><step>F</step><octave>4</octave></pitch><duration>18</duration><voice>2</voice><type>half</type><dot/><accidental>natural</accidental><staff>1</staff></note>
+      <backup><duration>18</duration></backup>
+      <note><pitch><step>G</step><octave>2</octave></pitch><duration>18</duration><voice>5</voice><type>half</type><dot/><staff>2</staff><notations><fermata/></notations></note>
+      <barline location="right"><bar-style>light-heavy</bar-style></barline>
+    </measure>
+  </part>
+</score-partwise>
+"""
+
 @testset "Hathor.jl" begin
 	@testset "PrIMuS's staves: their names, images and tokens, in the order of their names, and the same again from their index" begin
 		folder = staves_folder(3)
@@ -232,6 +266,16 @@ end
 			("4", "1", "1", "note", 8 // 1, 1 // 3), ("4", "1", "1", "note", 25 // 3, 1 // 3), ("4", "1", "1", "note", 26 // 3, 1 // 3), ("4", "1", "1", "chord", 9 // 1, 1 // 1),
 			("4", "1", "1", "note", 9 // 1, 1 // 1), ("4", "1", "1", "note", 9 // 1, 1 // 1), ("4", "2", "1", "chord", 8 // 1, 1 // 1), ("4", "2", "1", "rest", 9 // 1, 1 // 1)]
 	end
+	@testset "A MusicXML score in **kern: the lower stave on the left, a tie, a grace note, a chord, a silent time as a hidden rest, a triplet, a staccato, a second voice in a sub-spine of its own, a natural written out, a fermata and a final double bar" begin
+		path = joinpath(mktempdir(), "score.musicxml")
+		write(path, KERN_TEST_SCORE)
+		@test split(music_xml_kern(path), '\n') == [
+			"**kern\t**kern", "*part1\t*part1", "*staff2\t*staff1", "*clefF4\t*clefG2", "*k[f#]\t*k[f#]", "*M3/4\t*M3/4",
+			"2G 2B\t[4.dd", ".\t8dd]", ".\t16eeq", "4ryy\t4ff#",
+			"=2\t=2", "*\t*^", "2.GG;\t12ccL\t2.fn", ".\t12dd'\t.", ".\t12eeJ\t.", ".\t2r\t.",
+			"==\t==\t==", "*-\t*-\t*-", ""]
+	end
+
 	@testset "A YOLO detector of Ultralytics, read from the file it saves: the page scaled and padded, the boxes of its places, the overlapping ones of a class removed, and their corners on the page" begin
 		detector = load_yolo(small_detector(joinpath(mktempdir(), "detector.pt")))
 		# a page of 128 by 64 pixels is read at 64 by 32 (half its size, a multiple of 32 already): two places of 32

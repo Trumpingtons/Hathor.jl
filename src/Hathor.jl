@@ -18,7 +18,7 @@ export Stave, PRIMUS_ADDRESS, download_primus, primus_staves, stave_text, split_
 export semantic_tokens, train_stave_model, stave_error_rates
 export SMTModel, SMT_MODELS, download_smt, load_smt, read_score, read_lead_sheet
 export YOLODetector, YOLOBox, load_yolo, detect_regions
-export ONNXNetwork, download_music_xml_schema, validate_music_xml, music_xml_timeline, music_xml_midi
+export ONNXNetwork, download_music_xml_schema, validate_music_xml, music_xml_timeline, music_xml_midi, music_xml_kern
 export MEI_EVENTS, mei_timeline, download_mei_schema, validate_mei
 export HOMR_MODELS, download_homr, HomrTransformer, HomrSymbol, load_homr_transformer, read_stave
 export HOMR_CLASSES, HomrSegnet, load_homr_segnet, segment_page, HomrPage, homr_page, HomrBox, HomrNotehead, HomrSymbols, homr_symbols, HomrStave, HomrStavePoint, homr_staves
@@ -39,6 +39,7 @@ include("onnx_network.jl")
 include("music_xml_schema.jl")
 include("music_xml_timeline.jl")
 include("music_xml_midi.jl")
+include("music_xml_kern.jl")
 include("mei.jl")
 include("opencv.jl")
 include("geometry.jl")

@@ -1,6 +1,6 @@
 # Builds the data folder of Hathor's benchmark once (data_folder() of sources.jl): every set fetched from where it is
 # published, each file checked by its checksum, and pages.tsv, the index of the pages: their set, source, name, image
-# and references, `**kern` (made from the MusicXML by Verovio where the source gives only MusicXML) and MusicXML. A file
+# and references, `**kern` (made from the MusicXML by Hathor where the source gives only MusicXML) and MusicXML. A file
 # already there and right is not fetched again.
 
 include("sources.jl")
@@ -205,19 +205,13 @@ end
 # --- the references in **kern ---------------------------------------------------------------------------------------
 
 """
-Each MusicXML reference of `pages` without its `**kern` converted by Verovio, a process for each, so that a file on which
-Verovio fails or crashes leaves the others: as it is, and, when that fails, with its voices named again (humdrum.py,
-`--voices`); the MusicXML files that do not convert either way.
+The `**kern` of each MusicXML reference of `pages` whose source gives none (all but JAZZMUS, whose authors' own
+`**kern` is what Jazzmus learnt to write), by Hathor's `music_xml_kern`, written each time anew.
 """
 function convert_references!(pages::Vector{Page}, folder::AbstractString)
-	todo = unique([(joinpath(folder, p.musicxml), joinpath(folder, p.kern)) for p in pages if !isfile(joinpath(folder, p.kern))])
-	script = joinpath(@__DIR__, "humdrum.py")
-	converted = asyncmap(todo; ntasks = Sys.CPU_THREADS) do (musicxml, kern)
-		any(([], ["--voices"])) do voices
-			success(pipeline(`$(verovio_python()) -I $(script) $(voices) $(musicxml) $(kern)`; stdout = devnull, stderr = devnull))
-		end
+	for (musicxml, kern) in unique([(p.musicxml, p.kern) for p in pages if p.source != "JAZZMUS"])
+		write(joinpath(folder, kern), music_xml_kern(joinpath(folder, musicxml)))
 	end
-	String[musicxml for ((musicxml, _), ok) in zip(todo, converted) if !ok]
 end
 
 function prepare()
@@ -230,15 +224,14 @@ function prepare()
 	prepare_jazzmus!(pages, folder)
 	println("(c) MusiCorpus: 315 handwritten pages of CVC.Dolores and UFAL.OmniOMR, read from its archive by ranges")
 	prepare_musicorpus!(pages, folder)
-	failed = convert_references!(pages, folder)
+	convert_references!(pages, folder)
 	open(joinpath(folder, "pages.tsv"), "w") do io
 		println(io, join(fieldnames(Page), '\t'))
 		for p in pages
-			println(io, join((p.set, p.source, p.page, p.image, isfile(joinpath(folder, p.kern)) ? p.kern : "", p.musicxml, p.licence), '\t'))
+			println(io, join((p.set, p.source, p.page, p.image, p.kern, p.musicxml, p.licence), '\t'))
 		end
 	end
-	println(length(pages), " pages in ", joinpath(folder, "pages.tsv"), isempty(failed) ? "" :
-		"; $(length(failed)) MusicXML references Verovio did not convert to **kern:\n  " * join(failed, "\n  "))
+	println(length(pages), " pages in ", joinpath(folder, "pages.tsv"))
 end
 
 prepare()

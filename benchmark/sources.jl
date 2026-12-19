@@ -14,12 +14,6 @@ beside its models, outside any folder a cloud drive keeps in step (the sets are 
 """
 data_folder() = get(ENV, "HATHOR_BENCHMARK_DATA", joinpath(dirname(Hathor.models_folder()), "benchmark"))
 
-"""
-The Python that converts MusicXML to `**kern` with Verovio (its `musicxml-hum` input, Craig Sapp's musicxml2hum):
-`HATHOR_VEROVIO_PYTHON`, or `python3`, with the package `verovio` installed.
-"""
-verovio_python() = get(ENV, "HATHOR_VEROVIO_PYTHON", "python3")
-
 # --- (b) photographs of printed scores ----------------------------------------------------------------------------
 
 """
