@@ -10,13 +10,14 @@ module Hathor
 using Seshat
 using Seshat: TrainingLine, PendingImage, line_image, read_lines
 using CodecZlib, Downloads, Random, Tar
+import EzXML
 import JSON, LinearAlgebra, NNlib, SHA, SpecialFunctions
 using Statistics: mean, median, std
 
 export Stave, PRIMUS_ADDRESS, download_primus, primus_staves, stave_text, split_staves, training_lines, stave_model
 export semantic_tokens, train_stave_model, stave_error_rates
 export SMTModel, SMT_MODELS, download_smt, load_smt, read_score
-export ONNXNetwork
+export ONNXNetwork, download_music_xml_schema, validate_music_xml, music_xml_timeline
 export HOMR_MODELS, download_homr, HomrTransformer, HomrSymbol, load_homr_transformer, read_stave
 export HOMR_CLASSES, HomrSegnet, load_homr_segnet, segment_page, HomrPage, homr_page, HomrBox, HomrNotehead, HomrSymbols, homr_symbols, HomrStave, HomrStavePoint, homr_staves
 export HomrNote, HomrBarLine, homr_place_symbols!, HomrRelations, load_homr_relations, HomrSystem, homr_systems, homr_repair_systems
@@ -24,6 +25,7 @@ export HomrStaveImage, homr_stave_image, homr_stave_images, HomrStaveMapping, ho
 export HomrToken, HomrDuration, homr_duration, load_homr_numbers, homr_read_numbers
 export HomrStaveReading, homr_read_stave, homr_read_staves, homr_to_photo
 export homr_voices, homr_remove_duplicated_symbols, homr_restore_triplets
+export homr_music_xml, write_homr_music_xml, homr_last_time_signatures, homr_parts_with_lower_staff
 
 include("primus.jl")
 include("semantic.jl")
@@ -32,6 +34,8 @@ include("smt.jl")
 include("zip.jl")
 include("onnx_tensors.jl")
 include("onnx_network.jl")
+include("music_xml_schema.jl")
+include("music_xml_timeline.jl")
 include("opencv.jl")
 include("geometry.jl")
 
@@ -49,5 +53,9 @@ include("homr/numbers.jl")
 include("homr/reading.jl")
 include("homr/voices.jl")
 include("homr/triplets.jl")
+include("homr/music_xml_model.jl")
+include("homr/music_xml_builder.jl")
+include("homr/music_xml_passes.jl")
+include("homr/music_xml_writer.jl")
 
 end
