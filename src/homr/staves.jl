@@ -473,13 +473,13 @@ end
 
 """A place across a stave (`StaffPoint`): the heights of its lines at `x`, their angle, and the mean distance between them."""
 struct HomrStavePoint
-	x::Int
+	x::Float64
 	y::Vector{Float64}
 	angle::Float64
 	unit::Float64
 end
 
-HomrStavePoint(x::Int, y::Vector{Float64}, angle::Float64) = HomrStavePoint(x, y, angle, mean(diff(y)))
+HomrStavePoint(x::Real, y::AbstractVector{<:Real}, angle::Real) = HomrStavePoint(Float64(x), Vector{Float64}(y), Float64(angle), mean(diff(y)))
 
 """A symbol homr places on a stave (`SymbolOnStaff`): a note or a bar line ([`HomrNote`](@ref), [`HomrBarLine`](@ref)), at its `centre`."""
 abstract type HomrStaveSymbol end
@@ -491,8 +491,8 @@ staff (two staves joined by a brace, `is_grandstaff`).
 """
 mutable struct HomrStave
 	grid::Vector{HomrStavePoint}
-	min_x::Int
-	max_x::Int
+	min_x::Float64
+	max_x::Float64
 	min_y::Float64
 	max_y::Float64
 	unit::Float64
@@ -506,7 +506,7 @@ function HomrStave(grid::Vector{HomrStavePoint}; symbols = HomrStaveSymbol[], gr
 		Float64(median([p.unit for p in grid])), HomrStaveSymbol[s for s in symbols], grandstaff)
 end
 
-Base.show(io::IO, s::HomrStave) = print(io, "HomrStave(x ", s.min_x, " to ", s.max_x, ", y ", round(s.min_y; digits = 1),
+Base.show(io::IO, s::HomrStave) = print(io, "HomrStave(x ", round(s.min_x; digits = 1), " to ", round(s.max_x; digits = 1), ", y ", round(s.min_y; digits = 1),
 	" to ", round(s.max_y; digits = 1), ", unit ", round(s.unit; digits = 2), ", ", length(s.grid), " points", s.grandstaff ? ", a grand staff" : "",
 	isempty(s.symbols) ? "" : ", $(length(s.symbols)) symbols", ")")
 

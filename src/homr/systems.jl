@@ -170,12 +170,12 @@ homr_place_symbols!(staves::Vector{HomrStave}, s::HomrSymbols) =
 
 # --- Staves joined and split ---------------------------------------------------------------------------------------
 
-"""`StaffPoint.merge`: two places at the same `x`, their lines together from the top, their angles averaged."""
+"""`StaffPoint.merge`: two places at the same `x` (rounded), their lines together from the top, their angles averaged."""
 homr_merge(p::HomrStavePoint, q::HomrStavePoint) = HomrStavePoint(p.x, sort(vcat(p.y, q.y)), (p.angle + q.angle) / 2)
 
-"""`Staff.merge`: a grand staff of two staves, at the places across that both have, with the symbols of both."""
+"""`Staff.merge`: a grand staff of two staves, at the places across that both have (their `x` rounded), with the symbols of both."""
 function homr_merge(a::HomrStave, b::HomrStave)
-	pa, pb = Dict(p.x => p for p in a.grid), Dict(p.x => p for p in b.grid)
+	pa, pb = Dict(round(Int, p.x) => p for p in a.grid), Dict(round(Int, p.x) => p for p in b.grid)
 	grid = [homr_merge(pa[x], pb[x]) for x in sort(collect(intersect(keys(pa), keys(pb))))]
 	HomrStave(grid; symbols = vcat(a.symbols, b.symbols), grandstaff = true)
 end
@@ -569,7 +569,7 @@ share fewer than two, the lower stave's lines measured at the upper one's places
 upper stave itself when there are none.
 """
 function homr_merge_grand_staff(upper::HomrStave, lower::HomrStave)
-	length(intersect(Set(p.x for p in upper.grid), Set(p.x for p in lower.grid))) >= 2 && return homr_merge(upper, lower)
+	length(intersect(Set(round(Int, p.x) for p in upper.grid), Set(round(Int, p.x) for p in lower.grid))) >= 2 && return homr_merge(upper, lower)
 	points = [p for p in upper.grid if lower.min_x <= p.x <= lower.max_x]
 	isempty(points) && return upper
 	lines = length(lower.grid[1].y)
@@ -638,8 +638,8 @@ end
 
 """`_vertical_gap`: the median gap between two staves at the places across both have; nothing if they have none."""
 function homr_vertical_gap(upper::HomrStave, lower::HomrStave)
-	above = Dict(p.x => p for p in upper.grid)
-	gaps = [p.y[1] - above[p.x].y[end] for p in lower.grid if haskey(above, p.x)]
+	above = Dict(round(Int, p.x) => p for p in upper.grid)
+	gaps = [p.y[1] - above[round(Int, p.x)].y[end] for p in lower.grid if haskey(above, round(Int, p.x))]
 	isempty(gaps) ? nothing : median(gaps)
 end
 

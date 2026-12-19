@@ -19,6 +19,7 @@ export SMTModel, SMT_MODELS, download_smt, load_smt, read_score
 export HOMR_MODELS, download_homr, HomrTransformer, HomrSymbol, load_homr_transformer, read_stave
 export HOMR_CLASSES, HomrSegnet, load_homr_segnet, segment_page, HomrPage, homr_page, HomrBox, HomrNotehead, HomrSymbols, homr_symbols, HomrStave, HomrStavePoint, homr_staves
 export HomrNote, HomrBarLine, homr_place_symbols!, HomrRelations, load_homr_relations, HomrSystem, homr_systems, homr_repair_systems
+export HomrStaveImage, homr_stave_image, homr_stave_images, HomrStaveMapping, homr_to_page
 
 include("primus.jl")
 include("semantic.jl")
@@ -38,5 +39,6 @@ include("homr/page.jl")
 include("homr/shapes.jl")
 include("homr/staves.jl")
 include("homr/systems.jl")
+include("homr/stave_images.jl")
 
 end
