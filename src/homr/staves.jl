@@ -481,27 +481,34 @@ end
 
 HomrStavePoint(x::Int, y::Vector{Float64}, angle::Float64) = HomrStavePoint(x, y, angle, mean(diff(y)))
 
+"""A symbol homr places on a stave (`SymbolOnStaff`): a note or a bar line ([`HomrNote`](@ref), [`HomrBarLine`](@ref)), at its `centre`."""
+abstract type HomrStaveSymbol end
+
 """
-A stave of a page as homr finds it (`Staff`): its five lines measured every ten pixels across (`grid`), its extent,
-and the median distance between its lines (`unit`).
+A stave of a page as homr finds it (`Staff`): its five lines measured every ten pixels across (`grid`), ten for a grand
+staff, its extent, the median distance between its lines (`unit`), the symbols placed on it, and whether it is a grand
+staff (two staves joined by a brace, `is_grandstaff`).
 """
-struct HomrStave
+mutable struct HomrStave
 	grid::Vector{HomrStavePoint}
 	min_x::Int
 	max_x::Int
 	min_y::Float64
 	max_y::Float64
 	unit::Float64
+	symbols::Vector{HomrStaveSymbol}
+	grandstaff::Bool
 end
 
-function HomrStave(grid::Vector{HomrStavePoint})
+function HomrStave(grid::Vector{HomrStavePoint}; symbols = HomrStaveSymbol[], grandstaff::Bool = false)
 	isempty(grid) && throw(ArgumentError("homr finds no place on a stave where all its lines can be measured"))
 	HomrStave(grid, grid[1].x, grid[end].x, minimum(minimum(p.y) for p in grid), maximum(maximum(p.y) for p in grid),
-		Float64(median([p.unit for p in grid])))
+		Float64(median([p.unit for p in grid])), HomrStaveSymbol[s for s in symbols], grandstaff)
 end
 
 Base.show(io::IO, s::HomrStave) = print(io, "HomrStave(x ", s.min_x, " to ", s.max_x, ", y ", round(s.min_y; digits = 1),
-	" to ", round(s.max_y; digits = 1), ", unit ", round(s.unit; digits = 2), ", ", length(s.grid), " points)")
+	" to ", round(s.max_y; digits = 1), ", unit ", round(s.unit; digits = 2), ", ", length(s.grid), " points", s.grandstaff ? ", a grand staff" : "",
+	isempty(s.symbols) ? "" : ", $(length(s.symbols)) symbols", ")")
 
 """
 `resample_staff_segment`: the heights of the five lines at each `x`, from the piece of each line there; a line
