@@ -16,10 +16,14 @@ using Statistics: mean, median, std
 export Stave, PRIMUS_ADDRESS, download_primus, primus_staves, stave_text, split_staves, training_lines, stave_model
 export semantic_tokens, train_stave_model, stave_error_rates
 export SMTModel, SMT_MODELS, download_smt, load_smt, read_score
+export ONNXNetwork
 export HOMR_MODELS, download_homr, HomrTransformer, HomrSymbol, load_homr_transformer, read_stave
 export HOMR_CLASSES, HomrSegnet, load_homr_segnet, segment_page, HomrPage, homr_page, HomrBox, HomrNotehead, HomrSymbols, homr_symbols, HomrStave, HomrStavePoint, homr_staves
 export HomrNote, HomrBarLine, homr_place_symbols!, HomrRelations, load_homr_relations, HomrSystem, homr_systems, homr_repair_systems
 export HomrStaveImage, homr_stave_image, homr_stave_images, HomrStaveMapping, homr_to_page
+export HomrToken, HomrDuration, homr_duration, load_homr_numbers, homr_read_numbers
+export HomrStaveReading, homr_read_stave, homr_read_staves, homr_to_photo
+export homr_voices, homr_remove_duplicated_symbols, homr_restore_triplets
 
 include("primus.jl")
 include("semantic.jl")
@@ -27,6 +31,7 @@ include("base_models.jl")
 include("smt.jl")
 include("zip.jl")
 include("onnx_tensors.jl")
+include("onnx_network.jl")
 include("opencv.jl")
 include("geometry.jl")
 
@@ -40,5 +45,9 @@ include("homr/shapes.jl")
 include("homr/staves.jl")
 include("homr/systems.jl")
 include("homr/stave_images.jl")
+include("homr/numbers.jl")
+include("homr/reading.jl")
+include("homr/voices.jl")
+include("homr/triplets.jl")
 
 end

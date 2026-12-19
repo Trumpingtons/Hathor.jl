@@ -82,3 +82,99 @@ function homr_slurs()
 	end
 	s
 end
+
+# --- The symbols of a voice ----------------------------------------------------------------------------------------
+
+"""
+A symbol as homr's steps after the Transformer hold it (`EncodedSymbol`): its six tokens, the point of its stave's
+image its attention looked at (x, y, in pixels from 0; nothing when it has none) and its place on the photograph
+(nothing for a `chord` and for a symbol without a point). Symbols the Transformer does not write, such as `chord`,
+`newline` or `measureRest`, are made with `HomrToken(rhythm; ...)`.
+"""
+struct HomrToken
+	rhythm::String
+	pitch::String
+	lift::String
+	articulation::String
+	slur::String
+	position::String
+	point::Union{Nothing, NTuple{2, Float64}}
+	place::Union{Nothing, NTuple{2, Float64}}
+end
+
+HomrToken(rhythm::AbstractString; pitch::AbstractString = HOMR_NONOTE, lift::AbstractString = HOMR_NONOTE,
+	articulation::AbstractString = HOMR_NONOTE, slur::AbstractString = HOMR_NONOTE, position::AbstractString = HOMR_NONOTE,
+	point = nothing, place = nothing) = HomrToken(rhythm, pitch, lift, articulation, slur, position, point, place)
+
+"""The symbol `t` with the fields given changed."""
+homr_with(t::HomrToken; rhythm = t.rhythm, pitch = t.pitch, lift = t.lift, articulation = t.articulation, slur = t.slur,
+	position = t.position, point = t.point, place = t.place) = HomrToken(rhythm, pitch, lift, articulation, slur, position, point, place)
+
+Base.show(io::IO, t::HomrToken) = print(io, join((t.rhythm, t.pitch, t.lift, t.articulation, t.slur, t.position), ' '))
+
+"""Whether a symbol is a note or a rest, `measureRest` not counted (`rhythm.startswith(("note", "rest"))`)."""
+homr_is_note_or_rest(rhythm::AbstractString) = startswith(rhythm, "note") || startswith(rhythm, "rest")
+
+"""`is_lower_position`: whether a symbol is on the lower stave of a grand staff."""
+homr_is_lower(position::AbstractString) = startswith(position, "lower")
+
+"""`to_upper_position`: the symbol moved to the upper stave of a grand staff."""
+homr_to_upper(t::HomrToken) = homr_is_lower(t.position) ? homr_with(t; position = replace(t.position, "lower" => "upper")) : t
+
+"""
+`SymbolDuration`: the duration of a note or a rest, as a fraction of a whole note: its plain value (`base`), its dots,
+the tuplet it is in (`actual` notes in the time of `normal`, 1 in 1 when it is in none) and the plain **kern value it
+is written as.
+"""
+struct HomrDuration
+	base::Rational{Int}
+	dots::Int
+	actual::Int
+	normal::Int
+	fraction::Rational{Int}
+	kern::Int
+end
+
+function HomrDuration(base::Rational{Int}, dots::Int, actual::Int, normal::Int, kern::Int)
+	ratio = actual // normal
+	duration, add = base, base / 2
+	for _ in 1:dots
+		duration += add
+		add /= 2
+	end
+	ratio == 1 || (duration /= ratio)
+	HomrDuration(base, dots, numerator(ratio), denominator(ratio), duration, kern)
+end
+
+"""
+`kern_to_symbol_duration`: the duration of a **kern value, such as `8.` or `12`: a whole measure for a multi-measure rest
+(`2m`) and for `0`, nothing for a grace note (`G`), and a tuplet for a value that is not a power of two (`12`, an
+eighth of a triplet).
+"""
+function homr_kern_duration(kern::AbstractString)
+	endswith(kern, "m") && return HomrDuration(1 // 1, 0, 1, 1, 4)
+	digits = match(r"^\d*", kern).match
+	base = isempty(digits) ? 4 : parse(Int, digits)
+	dots = count(==('.'), kern[ncodeunits(digits) + 1:end])
+	occursin('G', kern) && return HomrDuration(0 // 1, dots, 1, 1, base)
+	base == 0 && return HomrDuration(1 // 1, dots, 1, 1, base)
+	ispow2(base) && return HomrDuration(1 // base, dots, 1, 1, base)
+	normal = prevpow(2, base)
+	HomrDuration(1 // normal, dots, base, normal, normal)
+end
+
+"""`get_duration`: the duration of a note or a rest; nothing (0) for any other symbol."""
+homr_duration(t::HomrToken) = homr_is_note_or_rest(t.rhythm) ? homr_kern_duration(split(t.rhythm, '_')[2]) :
+	HomrDuration(0 // 1, 0, 1, 1, 1)
+
+"""
+`remove_tuplet`: a note or rest of a tuplet as the plain note it stands for (`note_12` an eighth, `note_10` a
+sixteenth); any other symbol, and a multi-measure rest, as it is.
+"""
+function homr_remove_tuplet(t::HomrToken)
+	m = match(r"^(note|rest)_(\d+)(.*)$", t.rhythm)
+	(m === nothing || m[3] == "m") && return t
+	d = parse(Int, m[2])
+	d = d % 3 == 0 ? d ÷ 3 * 2 : d % 5 == 0 ? d ÷ 5 * 4 : d % 7 == 0 ? d ÷ 7 * 4 : return t
+	homr_with(t; rhythm = "$(m[1])_$(d)$(m[3])")
+end

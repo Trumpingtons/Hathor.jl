@@ -425,66 +425,20 @@ end
 # --- The networks --------------------------------------------------------------------------------------------------
 
 """
-A network of homr that says how two staves relate (`StaffRelationModel`): four blocks of two convolutions of 3 by 3,
-each with a ReLU, and a max-pooling of 2 by 2; a convolution of 1 by 1; and two fully connected layers, a ReLU between
-them, to the scores of its classes. The network that joins pieces of a stave is also given five numbers of the pair
-([`homr_pair_features`](@ref)) after its convolutions.
-"""
-struct HomrRelationNet
-	convs::Vector{HomrConv}
-	reduce::HomrConv
-	hidden::Matrix{Float32}
-	hidden_bias::Vector{Float32}
-	output::Matrix{Float32}
-	output_bias::Vector{Float32}
-end
-
-Base.show(io::IO, n::HomrRelationNet) = print(io, "HomrRelationNet(", length(n.output_bias), " classes)")
-
-function homr_relation_net(path::AbstractString)
-	t = onnx_tensors(path)
-	nodes = Seshat.read_onnx(path).nodes
-	function conv(node)
-		stride, pad = node.ints["strides"], node.ints["pads"]
-		allequal(stride) && allequal(pad) || error("A convolution of $(path) has strides $(stride) and pads $(pad).")
-		HomrConv(Array{Float32}(t[node.inputs[2]]), vec(Array{Float32}(t[node.inputs[3]])), first(stride), first(pad))
-	end
-	convs = [conv(n) for n in nodes if n.op == "Conv"]
-	length(convs) == 9 || error("$(path) has $(length(convs)) convolutions, not the 9 of homr's networks of staff relations.")
-	for n in nodes
-		n.op == "MaxPool" || continue
-		(n.ints["kernel_shape"] == [2, 2] && n.ints["strides"] == [2, 2] && all(==(0), get(n.ints, "pads", [0]))) ||
-			error("A max-pooling of $(path) is not of 2 by 2.")
-	end
-	gemms = [n for n in nodes if n.op == "Gemm"]
-	(length(gemms) == 2 && all(g -> get(g.ints, "transB", [0]) == [1], gemms)) ||
-		error("$(path) has not the two fully connected layers of homr's networks of staff relations.")
-	tensor(g, k) = Array{Float32}(t[g.inputs[k]])
-	HomrRelationNet(convs[1:8], convs[9], tensor(gemms[1], 2), vec(tensor(gemms[1], 3)), tensor(gemms[2], 2), vec(tensor(gemms[2], 3)))
-end
-
-"""
 `StaffRelationModel.predict`: the probabilities of the classes (classes, pairs) of each crop of `crops` (columns,
-rows, channels, pairs), the softmax of the network's scores; with `features` (5, pairs), the numbers of each pair.
+rows, channels, pairs), the softmax of the network's scores; with `features` (5, pairs), the numbers of each pair
+([`homr_pair_features`](@ref)), which the network that joins pieces of a stave is also given.
 """
-function homr_probabilities(net::HomrRelationNet, crops::Array{Float32, 4}, features::Union{Nothing, Matrix{Float32}} = nothing)
-	size(crops, 4) == 0 && return zeros(Float32, length(net.output_bias), 0)
-	x = crops
-	for k in 1:2:8
-		x = NNlib.maxpool(NNlib.relu.(net.convs[k + 1](NNlib.relu.(net.convs[k](x)))), (2, 2))
-	end
-	x = reshape(net.reduce(x), :, size(crops, 4))
-	features === nothing || (x = vcat(x, features))
-	hidden = NNlib.relu.(net.hidden' * x .+ net.hidden_bias)
-	scores = net.output' * hidden .+ net.output_bias
-	e = exp.(scores .- maximum(scores; dims = 1))
-	e ./ sum(e; dims = 1)
+function homr_probabilities(net::ONNXNetwork, crops::Array{Float32, 4}, features::Union{Nothing, Matrix{Float32}} = nothing)
+	size(crops, 4) == 0 && return zeros(Float32, 0, 0)
+	inputs = features === nothing ? ("crop" => crops,) : ("crop" => crops, "features" => features)
+	NNlib.softmax(net(inputs...)["logits"]; dims = 1)
 end
 
 """The two networks of homr's staff relations: `vertical`, of staves one above the other; `horizontal`, of pieces of a stave."""
 struct HomrRelations
-	vertical::HomrRelationNet
-	horizontal::HomrRelationNet
+	vertical::ONNXNetwork
+	horizontal::ONNXNetwork
 end
 
 Base.show(io::IO, ::HomrRelations) = print(io, "HomrRelations(staff_relations_pdmx2 and staff_pieces_h1)")
@@ -498,8 +452,13 @@ same system or a grand staff, and the one that says whether two staves side by s
 """
 function load_homr_relations(folder::AbstractString = joinpath(models_folder(), "homr"))
 	download_homr([:staff_relations, :staff_pieces]; folder)
-	HomrRelations(homr_relation_net(joinpath(folder, HOMR_MODELS[:staff_relations].file)),
-		homr_relation_net(joinpath(folder, HOMR_MODELS[:staff_pieces].file)))
+	network(part, inputs) = begin
+		n = ONNXNetwork(joinpath(folder, HOMR_MODELS[part].file))
+		(sort(n.inputs) == inputs && n.outputs == ["logits"]) ||
+			error("$(HOMR_MODELS[part].file) is not homr's network of staff relations: its inputs are $(n.inputs) and its outputs $(n.outputs).")
+		n
+	end
+	HomrRelations(network(:staff_relations, ["crop"]), network(:staff_pieces, ["crop", "features"]))
 end
 
 # --- Staves grouped ------------------------------------------------------------------------------------------------
@@ -515,7 +474,7 @@ homr_join(left::HomrStave, right::HomrStave) =
 `join_pieces_with_model`: the staves side by side that the network sees as pieces of one stave (a probability above
 one half) joined, from the left, each chain of pieces into one stave; the staves from the top.
 """
-function homr_join_pieces(s::HomrSymbols, staves::Vector{HomrStave}, net::HomrRelationNet)
+function homr_join_pieces(s::HomrSymbols, staves::Vector{HomrStave}, net::ONNXNetwork)
 	pairs = homr_horizontal_pairs(staves)
 	isempty(pairs) && return staves
 	page, scale = homr_page_channels(s, median([t.unit for t in staves]))
