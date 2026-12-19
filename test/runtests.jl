@@ -92,6 +92,42 @@ const MEI_TEST_SCORE = """
 </mei>
 """
 
+"""A module of PyTorch as a PyTorch file holds it when the whole model is saved: its class, called with no arguments, and its state."""
+torch_module(mod, name, state) = Seshat.PickleObject(Seshat.PickleGlobal(mod, name), (), Dict{Any, Any}(state...))
+
+"""PyTorch's `Conv2d` of `inputs` to `outputs` channels by a 1 by 1 kernel at `stride`, its weights all 0 and its `bias`."""
+zero_conv(inputs, outputs, stride, bias) = torch_module("torch.nn.modules.conv", "Conv2d", ["_parameters" => Dict{Any, Any}(
+	"weight" => Seshat.Tensor([outputs, inputs, 1, 1], zeros(Float32, outputs * inputs)),
+	"bias" => bias === nothing ? nothing : Seshat.Tensor([outputs], bias)), "stride" => (stride, stride), "padding" => (0, 0),
+	"dilation" => (1, 1), "groups" => 1])
+
+"""
+A detector as Ultralytics saves one, on pages read at 64 pixels: a convolution of stride 32 whose normalisation (a
+scale of 0, a shift of 1) gives 1 in each of its 4 channels everywhere, then a head (`Detect`) whose box gives each
+place the distance 1 (bin 1 of 0 to 15) to each side of its box, in cells of 32 pixels, and whose classes `staff` and
+`text` the scores 2 and -1.
+"""
+function small_detector(path)
+	bins = fill(-1000f0, 64)
+	bins[2:16:end] .= 0
+	norm = torch_module("torch.nn.modules.batchnorm", "BatchNorm2d", ["_parameters" => Dict{Any, Any}(
+		"weight" => Seshat.Tensor([4], zeros(Float32, 4)), "bias" => Seshat.Tensor([4], ones(Float32, 4))),
+		"_buffers" => Dict{Any, Any}("running_mean" => Seshat.Tensor([4], zeros(Float32, 4)), "running_var" => Seshat.Tensor([4], ones(Float32, 4))),
+		"eps" => 0.001])
+	conv = torch_module("ultralytics.nn.modules.conv", "Conv", ["_modules" => Dict{Any, Any}("conv" => zero_conv(3, 4, 32, nothing), "bn" => norm,
+		"act" => torch_module("torch.nn.modules.linear", "Identity", ["_modules" => Dict{Any, Any}()])), "f" => -1, "i" => 0])
+	list(kind, items...) = torch_module("torch.nn.modules.container", kind, ["_modules" => Dict{Any, Any}(string(k - 1) => m for (k, m) in enumerate(items))])
+	dfl = torch_module("ultralytics.nn.modules.block", "DFL", ["_modules" => Dict{Any, Any}("conv" => torch_module("torch.nn.modules.conv", "Conv2d",
+		["_parameters" => Dict{Any, Any}("weight" => Seshat.Tensor([1, 16, 1, 1], Float32.(0:15)), "bias" => nothing)]))])
+	head = torch_module("ultralytics.nn.modules.head", "Detect", ["_modules" => Dict{Any, Any}(
+		"cv2" => list("ModuleList", list("Sequential", zero_conv(4, 64, 1, bins))),
+		"cv3" => list("ModuleList", list("Sequential", zero_conv(4, 2, 1, Float32[2, -1]))), "dfl" => dfl),
+		"reg_max" => 16, "nc" => 2, "stride" => Seshat.Tensor([1], Float32[32]), "end2end" => false, "f" => Any[0], "i" => 1])
+	model = torch_module("ultralytics.nn.tasks", "DetectionModel", ["_modules" => Dict{Any, Any}("model" => list("Sequential", conv, head)),
+		"names" => Dict{Any, Any}(0 => "staff", 1 => "text"), "stride" => Seshat.Tensor([1], Float32[32])])
+	Seshat.save_pytorch_object(path, Dict{Any, Any}("model" => model, "ema" => nothing, "train_args" => Dict{Any, Any}("imgsz" => 64)))
+end
+
 @testset "Hathor.jl" begin
 	@testset "PrIMuS's staves: their names, images and tokens, in the order of their names, and the same again from their index" begin
 		folder = staves_folder(3)
@@ -195,5 +231,19 @@ const MEI_TEST_SCORE = """
 			("3", "1", "1", "note", 6 // 1, 2 // 1), ("3", "1", "1", "note", 6 // 1, 1 // 1), ("3", "1", "1", "note", 7 // 1, 1 // 1), ("3", "2", "1", "mRest", 6 // 1, 2 // 1),
 			("4", "1", "1", "note", 8 // 1, 1 // 3), ("4", "1", "1", "note", 25 // 3, 1 // 3), ("4", "1", "1", "note", 26 // 3, 1 // 3), ("4", "1", "1", "chord", 9 // 1, 1 // 1),
 			("4", "1", "1", "note", 9 // 1, 1 // 1), ("4", "1", "1", "note", 9 // 1, 1 // 1), ("4", "2", "1", "chord", 8 // 1, 1 // 1), ("4", "2", "1", "rest", 9 // 1, 1 // 1)]
+	end
+	@testset "A YOLO detector of Ultralytics, read from the file it saves: the page scaled and padded, the boxes of its places, the overlapping ones of a class removed, and their corners on the page" begin
+		detector = load_yolo(small_detector(joinpath(mktempdir(), "detector.pt")))
+		# a page of 128 by 64 pixels is read at 64 by 32 (half its size, a multiple of 32 already): two places of 32
+		# pixels, their centres (16, 16) and (48, 16), each with a box of 64 by 64 around it, (-16, -16) to (48, 48) and
+		# (16, -16) to (80, 48), which overlap by 2,048 of 6,144 pixels, a third; on the page, twice as large, (-32, -32)
+		# to (96, 96) and (32, -32) to (160, 96), kept within its 128 by 64 pixels. The score 2 is a confidence of
+		# 1 / (1 + e^-2) = 0.880797; with an overlap of 0.3 the second box is removed
+		page = zeros(UInt8, 3, 128, 64)
+		boxes = detect_regions(detector, page)
+		fewer = detect_regions(detector, page; overlap = 0.3)
+		summary(b) = (b.class, round(Float64(b.confidence); digits = 6), b.left, b.top, b.right, b.bottom)
+		@test (detector.names, detector.size, summary.(boxes), summary.(fewer)) ==
+			(["staff", "text"], 64, [("staff", 0.880797, 0, 0, 96, 64), ("staff", 0.880797, 32, 0, 128, 64)], [("staff", 0.880797, 0, 0, 96, 64)])
 	end
 end

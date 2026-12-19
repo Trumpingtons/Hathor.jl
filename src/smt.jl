@@ -38,7 +38,8 @@ piano music engraved by Verovio), at the commit 6f8d5c0 of `huggingface.co/PRAIG
 pages are read at their size (the `reduce_ratio` of 1.0 of its fine-tuning). `:jazzmus`, Jazzmus, which reads one stave
 of a handwritten jazz lead sheet, its melody in `**kern` and its chords in `**mxhm`, at the commit b38466e of
 `huggingface.co/JuanCarlosMartinezSevilla/jazzmus-model`, MIT License; its staves are scaled to 128 pixels high, as
-its authors' `predict.py` scales them.
+its authors' `predict.py` scales them, and its files include the YOLO11 detector that finds the staves of a page
+(`yolo_staff_detector.pt`, read by [`load_yolo`](@ref)).
 """
 const SMT_MODELS = Dict(
 	:smt_fp_grandstaff => SMTSource("PRAIG/smt-fp-grandstaff", "6f8d5c093d218a71117ef51492efc2952adcc217",
@@ -46,7 +47,8 @@ const SMT_MODELS = Dict(
 		 "model.safetensors" => "3b72668235c0519e2258739c736dd97d9e0d4226dbd628eec7891085a3f4c7e2"], 1.0, 0),
 	:jazzmus => SMTSource("JuanCarlosMartinezSevilla/jazzmus-model", "b38466e738548cf4d3826a0426d709a711533618",
 		["config.json" => "935aee22d3326bd84dfc67d3f76d13d4ef34d04755e04d6efdd7d531f416d320",
-		 "model.safetensors" => "34588e1c6459517fdda3df24d06b3d9915fdd432d97e6ae4a01aac66097d8f3c"], 1.0, 128),
+		 "model.safetensors" => "34588e1c6459517fdda3df24d06b3d9915fdd432d97e6ae4a01aac66097d8f3c",
+		 "yolo_staff_detector.pt" => "1412dc2fa9507e4b36e3dd99b8c33bc61662cbab3f1ce2eb63430c284a672201"], 1.0, 128),
 )
 
 """
