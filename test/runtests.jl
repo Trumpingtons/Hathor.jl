@@ -1,6 +1,6 @@
 # Tests of Hathor.jl on staves written here, in the layout and encodings of PrIMuS: PrIMuS itself, which states no
 # licence, is not redistributed, and Hathor is checked on it by a local run.
-using Hathor, Random, Seshat, Test
+using Hathor, MIDI, Random, Seshat, Test
 
 """A folder of `n` staves in PrIMuS's layout, `package_aa/<id>/<id>.png`, `.agnostic` and `.semantic`, and a folder of a stave without its semantic file."""
 function staves_folder(n::Int)
@@ -19,6 +19,39 @@ function staves_folder(n::Int)
 	write(joinpath(lonely, "lonely.agnostic"), "clef.G-L2\t")
 	folder
 end
+
+"""A score of two bars in 3/4 and F major: a chord, a tie, a sharp, a second voice after a backup, a rest, a grace note, a
+tempo of 90 crotchets a minute, a note of its own dynamics (50), and a sound of dynamics 80 with the pedal down before a flat."""
+const MIDI_TEST_SCORE = """
+<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work><work-title>Test Score</work-title></work>
+  <part-list>
+    <score-part id="P1"><part-name>Piano</part-name>
+      <midi-instrument id="P1-I1"><midi-channel>3</midi-channel><midi-program>1</midi-program></midi-instrument>
+    </score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes><divisions>2</divisions><key><fifths>-1</fifths><mode>major</mode></key><time><beats>3</beats><beat-type>4</beat-type></time></attributes>
+      <direction><direction-type><words>Andante</words></direction-type><sound tempo="90"/></direction>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type></note>
+      <note><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><tie type="start"/><voice>1</voice><type>eighth</type></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><tie type="stop"/><voice>1</voice><type>eighth</type></note>
+      <note dynamics="50"><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type></note>
+      <backup><duration>6</duration></backup>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><voice>2</voice><type>half</type></note>
+      <note><rest/><duration>2</duration><voice>2</voice><type>quarter</type></note>
+    </measure>
+    <measure number="2">
+      <note><grace/><pitch><step>A</step><octave>4</octave></pitch><voice>1</voice><type>eighth</type></note>
+      <direction><direction-type><dynamics><mf/></dynamics></direction-type><sound dynamics="80" damper-pedal="yes"/></direction>
+      <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>6</duration><voice>1</voice><type>half</type><dot/></note>
+    </measure>
+  </part>
+</score-partwise>
+"""
 
 @testset "Hathor.jl" begin
 	@testset "PrIMuS's staves: their names, images and tokens, in the order of their names, and the same again from their index" begin
@@ -92,5 +125,22 @@ end
 				split_staves(staves; validation = 0.1, test = 0.2, seed = 8) == sets) ==
 			((70, 10, 20), true, true, false)
 		@test_throws ArgumentError split_staves(staves; validation = 0.5, test = 0.5)
+	end
+
+	@testset "A MusicXML score as MIDI: tied notes as one, a chord and a second voice, the grace note and the rest left out, the velocities of the dynamics, the channel, program and pedal of the part, and the title, metre, key and tempo" begin
+		folder = mktempdir()
+		write(joinpath(folder, "score.musicxml"), MIDI_TEST_SCORE)
+		writeMIDIFile(joinpath(folder, "score.mid"), music_xml_midi(joinpath(folder, "score.musicxml")))
+		midi = readMIDIFile(joinpath(folder, "score.mid"))
+		meta(e) = e isa MIDI.TrackNameEvent ? ("name", e.text) : e isa MIDI.TimeSignatureEvent ? ("time", e.numerator, e.denominator) :
+			e isa MIDI.KeySignatureEvent ? ("key", e.semitones, e.scale) : e isa MIDI.SetTempoEvent ? ("tempo", e.tempo) :
+			e isa MIDI.ProgramChangeEvent ? ("program", e.program, Int(e.status & 0x0f)) :
+			e isa MIDI.ControlChangeEvent ? ("control", e.controller, e.value, Int(e.status & 0x0f)) : nothing
+		described(track) = Set(filter(!isnothing, meta.(track.events)))
+		# The note, its velocity, start and length in ticks (960 to the crotchet) and channel; the tied D4 is one crotchet
+		@test ((midi.format, midi.tpq, length(midi.tracks)), described.(midi.tracks),
+				[(Int(n.pitch), Int(n.velocity), Int(n.position), Int(n.duration), Int(n.channel)) for n in getnotes(midi.tracks[2], midi.tpq)]) ==
+			((1, 960, 2), [Set([("name", "Test Score"), ("time", 3, 4), ("key", 255, 0), ("tempo", 666667)]), Set([("name", "Piano"), ("program", 0, 2), ("control", 64, 127, 2)])],
+				[(60, 90, 0, 960, 2), (64, 90, 0, 960, 2), (55, 90, 0, 1920, 2), (62, 90, 960, 960, 2), (66, 45, 1920, 960, 2), (58, 72, 2880, 2880, 2)])
 	end
 end

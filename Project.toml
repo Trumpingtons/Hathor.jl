@@ -1,6 +1,6 @@
 name = "Hathor"
 uuid = "518ed302-6cf1-4545-ac67-3953a346a5d4"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Antonio Saragga Seabra"]
 
 [deps]
@@ -9,6 +9,7 @@ Downloads = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
 EzXML = "8f5d6c58-4d21-5cfd-889c-e3ad7ee6a615"
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+MIDI = "f57c4921-e30c-5f49-b073-3f2f2ada663e"
 NNlib = "872c559c-99b0-510c-b3b7-b6c96a88d5cd"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
@@ -23,6 +24,7 @@ Downloads = "1"
 EzXML = "1"
 JSON = "0.21, 1"
 LinearAlgebra = "1"
+MIDI = "2"
 NNlib = "0.9"
 Random = "1"
 SHA = "0.7, 1"

@@ -54,8 +54,11 @@ note, which starts with the note before it; `backup` moves the time back and `fo
 of the durations from where it appears; each bar starts where the one before it ended, at the furthest time any of
 its voices reached. Only scores in partwise form (score-partwise, which nearly every program writes) are read.
 """
-function music_xml_timeline(path::AbstractString)
-	root = EzXML.root(music_xml_document(path))
+music_xml_timeline(path::AbstractString) = music_xml_timeline(music_xml_document(path), path)
+
+"""The timeline of a MusicXML `document` already read, `path` naming it in errors."""
+function music_xml_timeline(document::EzXML.Document, path::AbstractString)
+	root = EzXML.root(document)
 	name = EzXML.nodename(root)
 	name == "score-partwise" || throw(ArgumentError(name == "score-timewise" ?
 		"$(path) is a score-timewise score: only score-partwise scores are read." : "$(path) is not a MusicXML score: its root is <$(name)>."))
