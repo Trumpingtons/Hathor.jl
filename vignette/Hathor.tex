@@ -1,14 +1,14 @@
-% Pollis Domain Packages: Hathor.jl
+% Pollis Companions: Hathor's Sistrum, a Companion to Reading Music by Computer
 % Compile from this folder with: julia -e 'using PollisTeX; display(compile("Hathor.tex"))'
 % The music examples are engraved by resources/music/engrave.py from the sources beside it (Verovio); the page images
 % are scans from Wikimedia Commons, each credited in its caption; resources/reading holds two crops of test pages of
 % FP-GrandStaff, pages 15 and 83 of its test split, counting from 0.
 \documentclass[style=tuftenew]{pollis}
-\title{Hathor: reading music scores in Julia}
+\title{Hathor's Sistrum:\texorpdfstring{\\}{ } A Companion to Reading Music by Computer}
 \subtitle{What a page of music holds, why a machine finds it harder to read than a page of text, the formats music
   is written in, and the published models that read it}
 \kicker{Optical Music Recognition}
-\series{Domain Packages}
+\series{Companions}
 \author{2026 Antonio Saragga Seabra}
 \date{19 December 2026}
 \license{MIT}
@@ -41,8 +41,13 @@
   reading a score means for a machine, printed and handwritten scores, how a neural network learns, what a model is,
   what can be done with transcribed music, training data and the published models.}
 \fact{Chapter 3}{Music as data: the corpora models learn from and are measured on.}
-\fact{Chapter 4}{The models one by one: their parts, a diagram, how they read, and how well; SMT++ and homr, both
-  run by Hathor.}
+\fact{Chapter 4}{The models one by one: their parts, a diagram, how they read, and how well; SMT++, Jazzmus and
+  homr, run by Hathor.}
+\fact{Chapter 5}{Fine-tuning: taking a published model to pages of another kind, what to keep and what to train,
+  Jazzmus as a worked example, the pages to train on, choosing the settings, and measuring the result.}
+\fact{Chapter 6}{Asking the archive: what a knowledge base holds and how its database is laid out, finding passages
+  by words and by meaning, retrieval-augmented generation in six steps, scores as a table of notes, and searching by
+  melody.}
 \fact{Examples}{Engraved with Verovio from the sources in \texttt{resources/music} (Humdrum, ABC, MEI, MusicXML and
   Plaine \& Easie); the tune written in the five formats gives the same 14 notes in each.}
 \fact{Pages}{Scans of manuscripts and prints from the 10th to the 19th century, from Wikimedia Commons, in the public
@@ -145,7 +150,7 @@ The shape of a note says how long it lasts, relative to the others. The longest 
 filled in; a \term{quaver}, half a crotchet, adds a flag to the stem; a \term{semiquaver} adds two. Each has a
 \term{rest} of the same length, a sign for silence (Figure~\ref{fig:values}).\marginnote{American usage names the
 values by fractions: whole note, half note, quarter note, eighth note, sixteenth note. The tokens of PrIMuS and
-many recognition models use these names (\texttt{note.quarter}); Section~\ref{sec:glossary} lists both.}
+many recognition models use these names (\texttt{note.quarter}); Appendix~\ref{app:names} lists both.}
 
 \begin{figure}
   \centering
@@ -556,7 +561,7 @@ say where a reading is likely to be wrong.
 
 Music is written in many formats, made for different purposes: to exchange scores between programs, to edit them as
 a scholar, to analyse them, to engrave them, to play them, or to train a recognition model. Table~\ref{tab:formats}
-lists those a reader of this vignette will meet.
+lists those a reader of this Companion will meet.
 
 \begin{table}
   \small
@@ -694,36 +699,6 @@ duration played. Mensural notation, where the length of a note depends on the no
 is not placed in time. \fn{validate\_mei} checks a file against the schema of MEI 5.1, downloaded the first time and
 checked by its hash, and gives each error with its line; the rules a grammar cannot express, such as that a reference
 names an element of the file, are not checked.
-
-\section{British and American names}
-\label{sec:glossary}
-
-This vignette uses the British names. The literature of music recognition, and the tokens of its datasets, mostly
-use the American ones (Table~\ref{tab:names}).
-
-\begin{table}
-  \small
-  \begin{tabularx}{\linewidth}{@{}P{30mm}P{34mm}L@{}}
-    \toprule
-    British & American & Meaning\\
-    \midrule
-    stave & staff & the five lines\\
-    great stave & grand staff & the two staves of a piano, joined by a brace\\
-    bar & measure & the music between two bar lines\\
-    leger line & ledger line & a short line above or below the stave\\
-    breve & double whole note & two semibreves\\
-    semibreve & whole note & the longest value in everyday use\\
-    minim & half note & half a semibreve\\
-    crotchet & quarter note & a quarter of a semibreve\\
-    quaver & eighth note & an eighth\\
-    semiquaver & sixteenth note & a sixteenth\\
-    pause & fermata & hold the note longer than written\\
-    tone, semitone & whole step, half step & the distances between notes\\
-    \bottomrule
-  \end{tabularx}
-  \caption{The names of this vignette and their American equivalents.}
-  \label{tab:names}
-\end{table}
 
 \chapter{Teaching machines to read music: neural networks and optical music recognition}
 \label{chap:reading}
@@ -976,7 +951,7 @@ create an account and accept the authors' terms.
     gated\\
     \bottomrule
   \end{tabularx}
-  \caption{Published models for reading scores. Hathor runs SMT++ and homr (Chapter~\ref{chap:models}).}
+  \caption{Published models for reading scores. Hathor runs SMT++, Jazzmus and homr (Chapter~\ref{chap:models}).}
   \label{tab:models}
 \end{table}
 
@@ -1002,7 +977,7 @@ A model is an aid to transcription, not a replacement for a person who checks it
 Optical music recognition reads music from images. Recognising music from recordings is a separate field,
 \term{automatic music transcription}: turning the sound of a performance into notes, which pitches sound, when each
 begins and ends, and on which instrument (\nmcite{benetos2019}{Benetos et al., 2019}). The two meet in their
-output: both can end in MIDI or in a score. This vignette is about images only.
+output: both can end in MIDI or in a score. This Companion is about images only.
 
 \section{Looking ahead}
 
@@ -1407,7 +1382,8 @@ on one stave and, above it, the names of the chords to play under it, such as \e
 their own: every musician writes them differently, and a chord name is often written a little to the left or right of
 the note it belongs to. Its authors made the corpus it learnt from, JAZZMUS: 293 lead sheets of 163 jazz standards,
 copied by hand by students and professionals of Spanish jazz schools and conservatoires, then scanned or photographed
-with a phone. They published the weights, under the MIT licence; Hathor does not run them.
+with a phone. They published the weights, under the MIT licence, and Hathor reads them
+(Section~\ref{sec:jazzmushathor}).
 
 \subsection{Its parts}
 
@@ -1423,7 +1399,7 @@ Figure~\ref{fig:jazzmus}).
     \toprule
     Part & What it does & Weights\\
     \midrule
-    Staff detector & a YOLO network that finds each stave with its chords on a page & ---\\
+    Stave detector & a YOLO network that finds each stave with its chords on a page & ---\\
     \multicolumn{3}{@{}l}{\emph{Encoder}}\\
     Stem and 3 stages & as in the Sheet Music Transformer & 5,543,488\\
     \multicolumn{3}{@{}l}{\emph{Decoder}}\\
@@ -1431,10 +1407,10 @@ Figure~\ref{fig:jazzmus}).
     8 layers & as in the Sheet Music Transformer & 5,275,648\\
     Output & a score for each of the 153 tokens & 39,321\\
     \midrule
-    Total & without the staff detector & 16,126,425\\
+    Total & without the stave detector & 16,126,425\\
     \bottomrule
   \end{tabularx}
-  \caption{The parts of Jazzmus, as its published weights hold them. The staff detector is a file of its own, of
+  \caption{The parts of Jazzmus, as its published weights hold them. The stave detector is a file of its own, of
   19.2~MB; a dash: its weights not counted.}
   \label{tab:jazzmusparts}
 \end{table}
@@ -1445,7 +1421,7 @@ Figure~\ref{fig:jazzmus}).
       box/.style={draw=soft, rounded corners=2pt, inner sep=3pt, align=center, text width=29mm, minimum height=14mm},
       >={Stealth[length=5pt]}]
     \node[box] (page) {Lead sheet\\{\footnotesize a scan or a photograph}};
-    \node[box, right=of page] (detector) {Staff detector\\{\footnotesize each stave with its chords}};
+    \node[box, right=of page] (detector) {Stave detector\\{\footnotesize each stave with its chords}};
     \node[box, right=of detector] (stave) {Stave image\\{\footnotesize 128 × 1,000 pixels}};
     \node[box, below=12mm of stave] (model) {Sheet Music Transformer\\{\footnotesize trained further on lead sheets}};
     \node[box, left=of model] (token) {Next token\\{\footnotesize the most probable\\ of 153}};
@@ -1492,7 +1468,8 @@ that no piece in the test was seen in training.
 On the 220 staves of its 16 test lead sheets, the best model, started from the Sheet Music Transformer, trained on
 handwritten and engraved lead sheets with the middle tokens, has a symbol error rate of 11.9\%, a character error
 rate of 13.7\% and a line error rate of 29.7\%. Without the published weights to start from, the symbol error rate
-stayed above 40\%. Most errors are in the chords, which, the authors suggest, are rarer than notes and absent from
+was 40.7 to 44.2\% on the handwritten lead sheets alone, and 27.6 to 41.4\% with the engraved ones added
+(Table~\ref{tab:jazzmustrain}). Most errors are in the chords, which, the authors suggest, are rarer than notes and absent from
 the piano music it started from; it also misses accidentals that come from the key signature rather than from the note.
 
 \section{Zeus}
@@ -2219,8 +2196,491 @@ Each step can be looked at on its own: the classes of the pixels as an image, th
 page, each straightened stave, and each symbol read at its place on the photograph.
 
 
+\chapter{Fine-tuning}
+\label{chap:finetuning}
+
+Every model of Chapter~\ref{chap:models} was trained on pages of one kind: printed piano music, handwritten lead
+sheets, scans of the Ricordi archive. A reader with pages of another kind, a copyist's parts, a choirbook, a hymnal,
+does not train a model of their own from the start: they take a published one and train it further on a few pages of
+their own. This chapter says what that involves, which choices it asks for, and how the authors of the models of
+Chapter~\ref{chap:models} made them.
+
+\section{What fine-tuning is}
+\label{sec:whatfinetuning}
+
+A network's weights begin as random numbers. Training changes them a little at a time, so that what the network
+writes comes closer to the authoritative transcription of each training page. The network reads a batch of pages;
+how far what it wrote is from what it should have written is summed up in a single number, the \term{loss}; and every
+weight is moved a small step in the direction that makes the loss smaller. One pass over all the training pages is
+called an \term{epoch}, and a model is trained for tens or hundreds of them.
+
+\term{Fine-tuning} starts this process not from random numbers but from the weights of a published model, and
+continues it on new pages. The published model has already learnt what all music on paper has in common: lines,
+noteheads and stems, the order in which a transcription is written. What remains to be learnt is what the new pages do
+differently: a hand, a font, a kind of music, symbols the model has never written. That is why fine-tuning needs far
+fewer pages and far less computing than training from the start, and why it can succeed where training from the start
+fails. Jazzmus (Section~\ref{sec:finetunejazzmus}) is an example of both.
+
+\section{What to keep and what to train}
+\label{sec:whattokeep}
+
+A model can be fine-tuned in four ways, which differ in how much of it is trained
+(Table~\ref{tab:finetuneways}). The fewer weights are trained, the less memory and time the training takes and the
+less the model can change, for better or worse.
+
+\begin{table}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}P{20mm}P{30mm}P{20mm}L@{}}
+    \toprule
+    Way & What is trained & What is kept & Published examples\\
+    \midrule
+    Everything & every weight & only the starting point & the Ricordi classifiers, from ImageNet; MuSViT on whole
+      pages; Jazzmus\\
+    A new output & a new last layer, and usually the rest with it & the rest, or nothing & the Ricordi classifiers,
+      two or 11 classes in place of 1,000; Jazzmus, 153 tokens in place of 20,578\\
+    A frozen encoder & a reader put on top of it & the encoder, unchanged & LEGATO 2, on the encoder of Llama 3.2 11B
+      Vision; MuSViT, frozen\\
+    Small added weights & two small matrices beside each chosen matrix of weights & every published weight & MuSViT on
+      staves: 0.3 million weights for each task\\
+    \bottomrule
+  \end{tabularx}
+  \caption{Four ways of fine-tuning a model, with the published models of Chapter~\ref{chap:models} that took
+  them.}
+  \label{tab:finetuneways}
+\end{table}
+
+\subsection{Everything}
+
+Training every weight is the simplest way and lets the model change the most. The Ricordi classifiers
+(Section~\ref{sec:ricordi}) were trained so: each network had learnt on ImageNet, photographs of a thousand kinds of
+things, and all its weights were then trained further on pieces of scanned pages. MuSViT
+(Section~\ref{sec:musvit}) did it in two steps on whole pages: its encoder was kept fixed while the decoder learnt
+from pages made from GrandStaff, then trained with it once real pages were added. The cost is memory: the training
+holds, for every weight, its gradient and, with AdamW, the optimiser most used, two running averages of the
+gradients, about four times the memory of the model alone.
+
+\subsection{A new output}
+
+A model writes only the tokens of its vocabulary, and classifies only into the classes it knows. When the new pages
+need others, its last layer is replaced by a new one, with random weights, of the size needed. The Ricordi
+classifiers replaced ImageNet's 1,000 classes by two (music or not) or by 11. Jazzmus replaced the 20,578 tokens of
+the Sheet Music Transformer by its own 153, which include chord names; it kept the table of the earlier tokens'
+descriptions whole, of which it uses 153 rows (Section~\ref{sec:jazzmus}). In both, the rest of the model was trained
+too: a new output on its own learns only to name differently what the old model already sees.
+
+\subsection{A frozen encoder}
+
+An encoder trained on a great many images may already describe a page of music well enough for a reader to be put
+on top of it and trained alone. The encoder is then \term{frozen}: its weights do not change. LEGATO 2
+(Section~\ref{sec:legato}) kept the encoder of Llama 3.2 11B Vision, a model trained on images of every kind, and
+trained from nothing only a small decoder and the layer that passes the encoder's descriptions to it: 113.7 million
+weights. The authors of MuSViT used freezing as a test: a frozen encoder with a small reader on top shows how much of
+the music the encoder's descriptions already hold.
+
+\subsection{Small added weights}
+
+\term{Low-rank adaptation} (\nmcite{hu2022}{Hu et al., 2022}) trains none of the published weights. A matrix $W$ of a
+layer, with $m$ rows and $n$ columns, multiplies the layer's input $x$. Low-rank adaptation keeps $W$ and adds beside
+it two small matrices, $A$ with $r$ rows and $n$ columns and $B$ with $m$ rows and $r$ columns, so that the layer
+computes
+\[
+  W x + \frac{\alpha}{r}\, B A x,
+\]
+where $r$, the \term{rank}, is small, $\alpha$ is a fixed scale, and only $A$ and $B$ are trained. $B$ starts at zero,
+so that the adapted model at first reads exactly as the published one. For a matrix of 256 by 256 and a rank of 8,
+the training learns $8 \times (256 + 256) = 4{,}096$ numbers in place of 65,536. MuSViT, fine-tuned to read staves,
+added adapters of rank 8 to the three matrices of every attention layer of its encoder that make its queries, keys
+and values: about 0.3 million weights for each task, beside the 85 million of the encoder, which stayed as published.
+The adapters are kept apart from the model, so that one published model can serve several kinds of pages, each with
+its own small file of adapters.
+
+\section{A worked example: Jazzmus}
+\label{sec:finetunejazzmus}
+
+Jazzmus (Section~\ref{sec:jazzmus}) is the Sheet Music Transformer fine-tuned to read handwritten jazz lead sheets.
+\begin{itemize}
+  \item \emph{The starting point}: the weights of the Sheet Music Transformer trained on GrandStaff, systems of
+    printed piano music (Section~\ref{sec:smt2024}).
+  \item \emph{The new pages}: the staves of JAZZMUS, 293 lead sheets of 163 jazz standards copied by hand; and 326
+    lead sheets engraved by computer from the same transcriptions, with MuseScore 4, each piece in two fonts, a
+    classical one and MuseJazz, which imitates handwriting.
+  \item \emph{What was changed}: the output, for 153 tokens.
+  \item \emph{The settings}: 100 epochs in batches of 64 staves, the learning rate rising over the first 150 steps to
+    0.0005 and then falling, and the weights kept from the epoch with the lowest error on the checking staves
+    (Section~\ref{sec:tuning}).
+\end{itemize}
+
+Its authors trained the model twelve times: from random weights or from the Sheet Music Transformer's, on the
+handwritten staves alone or with the engraved ones, with three ways of cutting the transcriptions into tokens
+(Table~\ref{tab:jazzmustrain}). Starting from the published weights cut the errors by a half to three quarters,
+whatever the tokens. The engraved lead sheets helped most where there was the least to start from: from random weights, they took
+the best error rate from 40.7 to 27.6\%; from the published weights, from 12.4 to 11.9\%.
+
+\begin{table}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}LP{24mm}P{14mm}P{14mm}P{14mm}@{}}
+    \toprule
+    Trained on & Started from & Words & Symbols & Characters\\
+    \midrule
+    handwritten staves & random weights & 40.7 & 44.2 & 41.0\\
+    handwritten and engraved & random weights & 41.4 & 35.2 & 27.6\\
+    handwritten staves & the Sheet Music Transformer & 15.6 & 12.4 & 15.9\\
+    handwritten and engraved & the Sheet Music Transformer & 12.6 & 11.9 & 12.9\\
+    \bottomrule
+  \end{tabularx}
+  \caption{Symbol error rates (\%) of Jazzmus on its 16 test lead sheets, as its authors measured them, for each way
+  of cutting the transcriptions into tokens: whole words, single symbols on the page, or single characters
+  (Section~\ref{sec:jazzmus}).}
+  \label{tab:jazzmustrain}
+\end{table}
+
+\subsection{Jazzmus in Hathor}
+\label{sec:jazzmushathor}
+
+Hathor reads the published weights of Jazzmus one stave at a time, and a whole lead sheet with the detector of staves
+published with them, a YOLO11 network of Ultralytics trained by the authors on the pages of JAZZMUS. The detector
+draws a box round each stave, chord names included; \texttt{read\_lead\_sheet} cuts each box out, reads it with
+Jazzmus and joins the readings from the top of the page down, as the authors' own program does. On 42 pages of JAZZMUS
+it found as many staves as the authors had marked, 295 of 295.
+
+\begin{pbox}{Reading a stave, and a whole lead sheet, with Jazzmus.}
+\begin{Verbatim}[fontsize=\footnotesize]
+using Hathor
+model = load_smt(:jazzmus)
+tokens, text = read_score(model, "stave.png")
+print(text)                         # the melody in **kern, the chords in **mxhm
+
+detector = load_yolo(joinpath(download_smt(:jazzmus), "yolo_staff_detector.pt"))
+staves, readings, text = read_lead_sheet(model, detector, "lead_sheet.jpg")   # a whole page
+\end{Verbatim}
+\end{pbox}
+
+On the first stave of the test set of JAZZMUS, from Herbie Hancock's \emph{Watermelon Man}, Hathor read 123
+tokens in 3.7 seconds on a laptop. Every note and every chord was right; only the line of the
+tempo was missing. Against the transcription the model was trained to write, that line makes 14 of the 164
+characters wrong, a character error rate of 8.5\%.
+
+\section{The pages to fine-tune on}
+\label{sec:finetunepages}
+
+Fine-tuning needs pages of the new kind with their authoritative transcriptions, and these are what is scarce: Jazzmus
+had 293 handwritten lead sheets, each transcribed by hand. The authors of the models of Chapter~\ref{chap:models}
+found four ways of making the most of few pages.
+
+\emph{Pages made by computer.} A transcription can be engraved, in many fonts, sizes and layouts, to make as many
+pages as are needed, each with its transcription known exactly. Jazzmus added 326 engraved lead sheets; Transcoda
+(Section~\ref{sec:transcoda}) was trained on 310,554 pages engraved by Verovio from 216,298 transcriptions and no real
+page at all.
+
+\emph{Spoiling the images on purpose.} An engraved page is cleaner than any scan. Shifting, turning, thickening and
+speckling the training images at random, each time anew, teaches the model to look past such faults. Trained on
+engraved systems alone, Zeus (Section~\ref{sec:zeus}) had a symbol error rate of 59.9\% on scans; trained on the
+same systems spoiled at random, 17.7\%, for a small loss on engraved systems, from 11.3 to 12.0\%.
+
+\emph{From easy to hard.} A model can be taught short, clean pages first and long, real ones last. SMT++
+(Section~\ref{sec:smt}) learnt single systems first, then engraved pages of two to seven systems, then real pages
+mixed in. Trained on pages straight away, the same model had a character error rate of 32.1\%, against 5.6\% with
+the stages. MuSViT, trained to read whole pages, followed the same order, without the single systems.
+
+\emph{Keeping the test apart.} The pages a model is measured on must be pages it has never seen, or the
+measurement says only how well it remembers. The authors of Jazzmus took for their test only pieces of which a single
+copy had been made, so that no piece of the test, even in another hand, was among the training pages.
+
+\section{Tuning: choosing the settings}
+\label{sec:tuning}
+
+Some numbers of a training are not learnt but chosen beforehand: they are its \term{settings}, often called its
+hyperparameters. Choosing them is \term{tuning}.
+\begin{itemize}
+  \item \emph{The learning rate}: how large a step each weight takes. Too large, and the training overshoots and
+    forgets what the published model knew; too small, and it hardly moves. Most trainings make it rise over the first
+    steps, the \term{warm-up}, then fall: the Ricordi classifiers to at most 0.01, Jazzmus to 0.0005, LEGATO 2 to
+    0.0003. Adapters are usually trained at a larger rate than every weight is.
+  \item \emph{The number of epochs}, and when to stop. The Ricordi classifiers were allowed 500 epochs, but stopped
+    once the error on the checking set had not fallen for 20, which was after about 40. Hathor's own trainings of
+    stave models stop after 10 epochs without improvement.
+  \item \emph{The batch}: how many pages are read before each step: 64 staves for Jazzmus, 32 for LEGATO 2.
+  \item \emph{The size of the images}: Jazzmus reads its staves at a height of 128 pixels, the Ricordi classifiers
+    their pieces at 256 by 256.
+  \item \emph{What is trained}: the four ways of Table~\ref{tab:finetuneways}, and, for adapters, their rank and the
+    layers they go beside.
+\end{itemize}
+
+The pages are split three ways: most for training; a \term{checking set}, on which the settings are chosen and the
+best epoch is picked; and a test set, used once, at the end, to report the error rate. Settings chosen on the test set
+are fitted to it, and the error rate measured on it then flatters the model. The authors of Transcoda used their
+scans of Polish printed scores to choose between versions of their model during training, and also reported their
+error rate on them (Section~\ref{sec:transcoda}).
+
+\section{Measuring a fine-tuned model}
+\label{sec:finetunemeasure}
+
+A fine-tuned model is measured as any other (Section~\ref{sec:measuring}), on test pages of the new kind, and beside
+the model it started from, read on the same pages: the difference between the two is what the fine-tuning gained.
+Where the test pages come from matters. Lines or staves drawn at random from the pages trained on are in the same hand
+and ink as the training, so they measure how well the model reads more of those pages; whole pages, or whole
+sources, held out measure how well it reads pages it was not trained on.
+
+A model trained further on new pages may also read the old ones less well. Jazzmus's authors measured their model on
+lead sheets only, which is what they set out to read. A reader who wants one model for both kinds of page should
+measure it on both. Adapters avoid the question: the published weights stay as they were, and are used without the
+adapters for pages of the old kind.
+
+\section{Fine-tuning with Hathor and Seshat}
+\label{sec:finetunehathor}
+
+Hathor reads three of the published models, SMT++, Jazzmus and homr, but does not train them. It trains models of
+its own only for single staves, on PrIMuS (\texttt{train\_stave\_model}), with the training code of Seshat, its
+companion package for reading text: AdamW at a learning rate of 0.001, until the error on the checking staves has
+not improved for 10 epochs.
+
+Seshat fine-tunes the published models that read lines of text, and Pollis's panel Fine-Tune a Recognition Model runs
+it. Its function \texttt{fine\_tune} takes the transcribed pages of a document, draws from them a checking set and a
+set held out for the test, trains the model further, keeps the weights of its best epoch, and reads the held-out lines
+with both the published model and the fine-tuned one, giving their character and word error rates side by side. With a
+rank, it trains adapters beside every layer of the model but the output and those too small to gain from them;
+when the new pages have characters the model has no label for, the output layer gains them, and is trained whole.
+
+
+\chapter{Asking the archive: knowledge bases and retrieval-augmented generation}
+\label{chap:archive}
+
+A language model answers from what it learnt in training, which may be old, wrong, or silent about the documents a
+reader cares about: a treatise, the critical commentary of an edition, a catalogue of a composer's works. This chapter
+describes how a model is made to answer from such documents instead, how they are kept for it in a database, and how
+the same ideas carry over from texts about music to the music itself, once Hathor has transcribed it.
+
+\section{What a knowledge base holds}
+\label{sec:knowledgebase}
+
+A \term{knowledge base} is a collection of documents kept so that a program can find, in a fraction of a second, the
+few passages of them that bear on a question. Pollis has two. Its Knowledge Base (Compose > Knowledge for AI Models >
+Knowledge Base) holds openly licensed books, lecture notes and reports, those the toolboxes installed add, and the
+reader's own books, articles and reports, put in the \texttt{knowledge\_base} folder of their Pollis Cabinet. Its page
+Retrieval-Augmented Generation makes \term{collections} of the reader's documents, PDF, Markdown and text files,
+each with an index of its own.
+
+\subsection{Cutting documents into passages}
+
+A model cannot be given a whole library, and the answer to a question usually sits in a paragraph, so each document
+is cut into \term{passages} of about the same number of words, 250 unless the reader chooses otherwise, from 100 to
+500. A PDF is cut at its paragraphs, under its bookmarks, its running titles and page numbers left out; a Markdown
+file at its headings; a text file at its blank lines. A paragraph longer than a passage is cut at its sentences, and a
+passage starts with the last sentence of the one before it, if that sentence is short, so that a thought cut in two
+can still be read. Each passage keeps the heading it is under, so that a passage found says which chapter and section
+of which document it comes from. Shorter passages are found more precisely; longer ones give the model more to answer
+from.
+
+\subsection{The database}
+
+Each index is one file of DuckDB (\nmcite{raasveldt2019}{Raasveldt and Mühleisen, 2019}), a database that runs
+inside the program that uses it, with no server to install. It holds four tables (Table~\ref{tab:kbtables}) and an
+index of the words of every passage. The embeddings, the lists of numbers that stand for the meaning of each passage
+(Section~\ref{sec:findingmeaning}), are kept a second time in a file shared by every index,
+\texttt{\textasciitilde/.pollis/documents/embeddings.duckdb}, under a key made from the model and the text it was
+given: each passage is embedded once by each model, ever, and building an index again embeds only the passages that
+are new.
+
+\begin{table}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}P{20mm}LP{44mm}@{}}
+    \toprule
+    Table & One row for each & Its columns\\
+    \midrule
+    \texttt{documents} & document of the collection & its number, kind, title, source and collection; for a
+      document of Pollis, its menu, toolbox and version\\
+    \texttt{passages} & passage & its number, its document, page, heading and text, where it opens, and its
+      embedding\\
+    \texttt{collections} & collection in the index & its name and how many passages it has\\
+    \texttt{built} & fact about the build & a name and its value: the embedding model, the length of a passage,
+      how many passages were embedded, their size, when it was built\\
+    \bottomrule
+  \end{tabularx}
+  \caption{The tables of an index of Pollis, one file of DuckDB for each collection, in
+  \texttt{\textasciitilde/.pollis/rag}; the words of every passage are indexed too, by their English stems.}
+  \label{tab:kbtables}
+\end{table}
+
+\section{Finding by words and by meaning}
+\label{sec:findingmeaning}
+
+A question is looked for in two ways, each of which keeps its best 20 passages.
+
+\emph{By words.} BM25 (\nmcite{robertson2009}{Robertson and Zaragoza, 2009}) scores a passage by the words of the
+question it contains. A word counts for more the more often it occurs in the passage and the rarer it is in the
+collection, the idea of \nmcite{sparckjones1972}{Sparck Jones (1972)}: in a collection about music, \emph{note} is
+in every other passage and says little, \emph{hemiola} is in a few and says much. A long passage, which contains many
+words by its length alone, counts for a little less. Words are reduced to their stems, so that \emph{cadences} finds
+\emph{cadence}. Searching by words finds names, catalogue numbers and exact terms: K.~476, \emph{Das Veilchen}, a copyist's
+name.
+
+\emph{By meaning.} An embedding model reads a passage and gives a list of a few hundred or a few thousand numbers, its
+\term{embedding}, made so that texts of similar meaning get similar lists, even with no word in common
+(\nmcite{reimers2019}{Reimers and Gurevych, 2019}). Two lists $u$ and $v$ are compared by the cosine of the angle
+between them,
+\[
+  \cos(u, v) = \frac{u \cdot v}{\lVert u \rVert\, \lVert v \rVert} = \frac{\sum_i u_i v_i}{\sqrt{\sum_i u_i^2}\,\sqrt{\sum_i v_i^2}},
+\]
+which is 1 for lists pointing the same way and near 0 for unrelated ones. The question is embedded by the same model,
+and the passages whose embeddings are nearest to it are found. Searching by meaning finds the same thing said
+differently: a question about how a phrase comes to rest can find a passage about cadences.
+
+\emph{Both together.} The two lists are merged by \term{reciprocal rank fusion}
+(\nmcite{cormack2009}{Cormack, Clarke and Büttcher, 2009}), which looks only at the ranks: a passage scores
+$1/(60 + r)$ for its rank $r$ in each list it is in, and the scores are added. A passage first by words and fifth by
+meaning scores $1/61 + 1/65 \approx 0.0318$; one second by words and found by meaning not at all scores
+$1/62 \approx 0.0161$. A passage that both ways find comes first, and neither way's scores, which are on different
+scales, need to be made comparable.
+
+\emph{Reranking.} An embedding is made without knowing the question. A \term{reranker} reads the question and a
+passage together and scores how well the one answers the other (\nmcite{nogueira2019}{Nogueira and Cho, 2019}). It
+is more precise than the search and far too slow for a whole collection, so it comes second: the search finds more
+passages than are needed, say 30, and the reranker keeps the best of them.
+
+\section{Retrieval-augmented generation}
+\label{sec:rag}
+
+\term{Retrieval-augmented generation} (\nmcite{lewis2020}{Lewis et al., 2020}) puts the passages found in front of a
+language model at the moment it answers, and tells it to answer from them. It has two halves: retrieval, which finds
+the passages, and generation, which words an answer from them. Pollis's page Retrieval-Augmented Generation takes the
+two halves in six steps, each of which can be looked at on its own (Figure~\ref{fig:rag}):
+\begin{enumerate}
+  \item \emph{Document Ingestion}: the documents of the collection, which stay where they are; the collection keeps
+    their paths.
+  \item \emph{Chunking}: each document cut into passages (Section~\ref{sec:knowledgebase}).
+  \item \emph{Embedding}: each passage embedded, and the index built.
+  \item \emph{Retrieval}: the question searched by words and by meaning, and the two lists merged
+    (Section~\ref{sec:findingmeaning}).
+  \item \emph{Reranking}, if chosen: the passages found scored again, and the best kept.
+  \item \emph{Generation}: the question and the passages given to a model, told to answer from them and to cite them
+    by their numbers.
+\end{enumerate}
+
+\begin{figure}
+  \centering
+  \begin{tikzpicture}[node distance=6mm and 6mm, every node/.style={font=\small},
+      box/.style={draw=soft, rounded corners=2pt, inner sep=3pt, align=center, text width=29mm, minimum height=14mm},
+      >={Stealth[length=5pt]}]
+    \node[box] (ingest) {Document Ingestion\\{\footnotesize PDF, Markdown and text files}};
+    \node[box, right=of ingest] (chunk) {Chunking\\{\footnotesize passages of about 250 words}};
+    \node[box, right=of chunk] (embed) {Embedding\\{\footnotesize a list of numbers for each passage}};
+    \node[box, below=12mm of embed] (retrieve) {Retrieval\\{\footnotesize by words and by meaning, merged}};
+    \node[box, left=of retrieve] (rerank) {Reranking\\{\footnotesize optional: the best of those found}};
+    \node[box, left=of rerank] (generate) {Generation\\{\footnotesize an answer citing its passages}};
+    \node[above=4mm of chunk.north, font=\footnotesize, text=soft] {the index, built once};
+    \draw[->] (ingest) -- (chunk);
+    \draw[->] (chunk) -- (embed);
+    \draw[->] (embed) -- (retrieve);
+    \draw[->] (retrieve) -- (rerank);
+    \draw[->] (rerank) -- (generate);
+    \draw[->, accent] ($(retrieve.south) + (0, -9mm)$) node[below, font=\footnotesize] {the question} -- (retrieve.south);
+  \end{tikzpicture}
+  \caption{Retrieval-augmented generation, in the six steps of Pollis's page: the first three build the index of a
+  collection once; the last three run for each question.}
+  \label{fig:rag}
+\end{figure}
+
+A wrong answer comes from one half or the other: either the passages that answer the question were not found, or
+they were found and the model answered badly from them. The first is seen by reading the passages found, before any
+answer; the second by following the numbers the answer cites back to its passages. A model can run on the reader's
+own computer, or in the cloud, which is then sent the passages along with the question. A collection whose index is
+built, and the Knowledge Base, can also be searched from Ask Pollis, in its list Search In.
+
+\section{Scores as a knowledge base}
+\label{sec:scoresdata}
+
+A knowledge base of texts finds what was written about music. Once Hathor has transcribed a corpus, the music itself
+can be searched. A transcription is text, \texttt{**kern} or MusicXML, but searching it as words fails: the same
+melody in another key shares not one token with the first, and the same notes in another encoding share none either.
+A melody is searched in a table of notes, one row for each note, with the work, the stave and the bar it is in, when it
+starts and how long it lasts, and its pitch. Hathor's \texttt{music\_xml\_timeline} and \texttt{mei\_timeline} give
+when each note of a MusicXML or MEI score starts and how long it lasts, in crotchets, as exact fractions; its pitch is
+read from the same element of the file. Table~\ref{tab:tunenotes} holds the first notes of the tune of
+Figure~\ref{fig:tune}.
+
+\begin{table}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}P{9mm}P{8mm}P{11mm}P{11mm}P{10mm}LP{16mm}@{}}
+    \toprule
+    Note & Bar & Starts & Lasts & Pitch & Interval & Direction\\
+    \midrule
+    1 & 1 & 0 & 1 & C4 & --- & ---\\
+    2 & 1 & 1 & 1 & C4 & 0 & same\\
+    3 & 1 & 2 & 1 & G4 & +7 & up\\
+    4 & 1 & 3 & 1 & G4 & 0 & same\\
+    5 & 2 & 4 & 1 & A4 & +2 & up\\
+    6 & 2 & 5 & 1 & A4 & 0 & same\\
+    7 & 2 & 6 & 2 & G4 & $-2$ & down\\
+    \bottomrule
+  \end{tabularx}
+  \caption{The first seven notes of \emph{Ah! vous dirai-je, maman} (Figure~\ref{fig:tune}) as rows of a table, when
+  they start and how long they last in crotchets, with the step from each note to the next in semitones and its
+  direction.}
+  \label{tab:tunenotes}
+\end{table}
+
+\section{Searching by melody}
+\label{sec:melodysearch}
+
+A melody can be written for searching in three ways, which find different things.
+\begin{itemize}
+  \item \emph{By its pitches}: C C G G A A G. This finds the tune only in the key it is written in.
+  \item \emph{By its intervals}, the steps from each note to the next in semitones: 0, +7, 0, +2, 0, $-2$. The tune
+    in G, G G D D E E D, has the same intervals, so this finds it in every key.
+  \item \emph{By its direction}: same, up, same, up, same, down. This finds it even when the intervals are remembered
+    wrongly, or were copied with a slip, and finds many other tunes too.
+\end{itemize}
+
+Rhythm can be written in the same way, as the ratio of each note's length to the one before: the tune written in
+quavers, or at another tempo, keeps its ratios. Two copies of a work rarely agree note for note: one has a passing
+note, the other an ornament, a third a slip of the copyist's pen. A search that allows a few notes to be inserted,
+deleted or replaced, counted as the symbol error rate counts them (Section~\ref{sec:measuring}), finds copies that
+differ. And as a book's index lists each word with the pages it is on, a search index lists each run of a few
+intervals with the works and bars it occurs in, so that a question does not read every work of the corpus.
+
+The RISM catalogue of musical sources held over 1.7 million incipits, the first bars of a work or movement, in 2016
+(\nmcite{rism2016}{RISM, 2016}), and its online catalogue then took a melody typed by its note names or played on
+a keyboard drawn on the screen. RISM Online, its search today, takes a melody in Plaine \& Easie
+(Section~\ref{sec:formats}) and searches it by its intervals, so that it finds the melody in any key, by its exact
+pitches, or by its direction; the durations are left out, and the key signature is used only to work out the
+intervals (\nmcite{rismonline}{RISM Online, n.d.}). The search can be combined with words: a composer, a
+title. Its incipits are not made uniform: each is copied as its source has it, so that two copies of the same work
+may differ slightly.
+
+
+\appendix
+\chapter{British and American names}
+\label{app:names}
+
+This Companion uses the British names. The literature of music recognition, and the tokens of its datasets, mostly
+use the American ones (Table~\ref{tab:names}).
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{30mm}P{34mm}L@{}}
+    \toprule
+    British & American & Meaning\\
+    \midrule
+    stave & staff & the five lines\\
+    great stave & grand staff & the two staves of a piano, joined by a brace\\
+    bar & measure & the music between two bar lines\\
+    leger line & ledger line & a short line above or below the stave\\
+    breve & double whole note & two semibreves\\
+    semibreve & whole note & the longest value in everyday use\\
+    minim & half note & half a semibreve\\
+    crotchet & quarter note & a quarter of a semibreve\\
+    quaver & eighth note & an eighth\\
+    semiquaver & sixteenth note & a sixteenth\\
+    pause & fermata & hold the note longer than written\\
+    tone, semitone & whole step, half step & the distances between notes\\
+    \bottomrule
+  \end{tabularx}
+  \caption{The names of this Companion and their American equivalents.}
+  \label{tab:names}
+\end{table}
+
 \backmatter
-\section{References}
+\chapter{References}
 \small
 
 \nmref{benetos2019}{Benetos, E., Dixon, S., Duan, Z. and Ewert, S. (2019). Automatic music transcription: an
@@ -2232,6 +2692,9 @@ definitions, metrics, and page images. \emph{Journal of New Music Research}, 44(
 recognition. \emph{ACM Computing Surveys}, 53(4), 1--35. \nmdoi{10.1145/3397499}}
 \nmref{CR2018a}{Calvo-Zaragoza, J. and Rizo, D. (2018). End-to-end neural optical music recognition of monophonic
 scores. \emph{Applied Sciences}, 8(4), 606. \nmdoi{10.3390/app8040606}}
+\nmref{cormack2009}{Cormack, G. V., Clarke, C. L. A. and Büttcher, S. (2009). Reciprocal rank fusion outperforms
+Condorcet and individual rank learning methods. \emph{Proceedings of the 32nd International ACM SIGIR Conference on
+Research and Development in Information Retrieval}, 758--759. \nmdoi{10.1145/1571941.1572114}}
 \nmref{dosovitskiy2021}{Dosovitskiy, A., Beyer, L., Kolesnikov, A., Weissenborn, D., Zhai, X., Unterthiner, T.,
 Dehghani, M., Minderer, M., Heigold, G., Gelly, S., Uszkoreit, J. and Houlsby, N. (2021). An image is worth
 16x16 words: transformers for image recognition at scale. \emph{International Conference on Learning
@@ -2251,6 +2714,9 @@ recognition. \emph{2017 14th IAPR International Conference on Document Analysis 
 \nmref{he2022}{He, K., Chen, X., Xie, S., Li, Y., Dollár, P. and Girshick, R. (2022). Masked autoencoders are
 scalable vision learners. \emph{2022 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
 15979--15988. \nmdoi{10.1109/CVPR52688.2022.01553}}
+\nmref{hu2022}{Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L. and Chen, W. (2022). LoRA:
+low-rank adaptation of large language models. \emph{International Conference on Learning Representations (ICLR
+2022)}. \nmdoi{10.48550/arXiv.2106.09685}}
 \nmref{huang2017}{Huang, G., Liu, Z., van der Maaten, L. and Weinberger, K. Q. (2017). Densely connected convolutional
 networks. \emph{2017 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2261--2269.
 \nmdoi{10.1109/CVPR.2017.243}}
@@ -2258,6 +2724,9 @@ networks. \emph{2017 IEEE Conference on Computer Vision and Pattern Recognition 
 lessons. \emph{Computer Music Journal}, 26(2), 11--26. \nmdoi{10.1162/014892602760137158}}
 \nmref{kurek2026}{Kurek, D. and Hajič, J., Jr. (2026). Towards a foundational model for recognising diastematic
 Gregorian notation. arXiv preprint. \href{https://doi.org/10.48550/arXiv.2606.31454}{\color{accent}doi:10.48550/\allowbreak arXiv.2606.31454}}
+\nmref{lewis2020}{Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttler, H., Lewis, M.,
+Yih, W., Rocktäschel, T., Riedel, S. and Kiela, D. (2020). Retrieval-augmented generation for knowledge-intensive NLP
+tasks. \emph{Advances in Neural Information Processing Systems 33 (NeurIPS 2020)}. \nmdoi{10.48550/arXiv.2005.11401}}
 \nmref{li2023}{Li, Y., Liu, H., Jin, Q., Cai, M. and Li, P. (2023). TrOMR: transformer-based polyphonic optical
 music recognition. \emph{ICASSP 2023 -- 2023 IEEE International Conference on Acoustics, Speech and Signal
 Processing}, 1--5. \href{https://doi.org/10.1109/ICASSP49357.2023.10096055}{\color{accent}doi:10.1109/\allowbreak ICASSP49357.2023.10096055}}
@@ -2283,12 +2752,21 @@ Calvo-Zaragoza, J. (2025). Sheet Music Benchmark: standardized optical music rec
 \nmref{mayer2024}{Mayer, J., Straka, M., Hajič, J., Jr. and Pecina, P. (2024). Practical end-to-end optical music recognition
 for pianoform music. \emph{Document Analysis and Recognition -- ICDAR 2024}, Lecture Notes in Computer Science, 55--73.
 \href{https://doi.org/10.1007/978-3-031-70552-6_4}{\color{accent}doi:10.1007/978-3-031-70552-6\_4}}
+\nmref{nogueira2019}{Nogueira, R. and Cho, K. (2019). Passage re-ranking with BERT. arXiv preprint.
+\nmdoi{10.48550/arXiv.1901.04085}}
 \nmref{penarrubia2026}{Peñarrubia, C., Ríos-Vila, A., Fuentes-Martínez, E., Martinez-Sevilla, J. C., Castellanos, F. J.,
 Alfaro-Contreras, M. and Calvo-Zaragoza, J. (2026). MuSViT: a foundation vision model for sheet music
 representation. \emph{European Conference on Computer Vision (ECCV 2026)}. \nmdoi{10.48550/arXiv.2606.31811}}
 \nmref{pugin2014}{Pugin, L., Zitellini, R. and Roland, P. (2014). Verovio: a library for engraving MEI music
 notation into SVG. \emph{Proceedings of the 15th International Society for Music Information Retrieval Conference
 (ISMIR 2014)}, Taipei. \nmdoi{10.5281/zenodo.1417589}}
+\nmref{raasveldt2019}{Raasveldt, M. and Mühleisen, H. (2019). DuckDB: an embeddable analytical database.
+\emph{Proceedings of the 2019 International Conference on Management of Data (SIGMOD)}, 1981--1984.
+\nmdoi{10.1145/3299869.3320212}}
+\nmref{reimers2019}{Reimers, N. and Gurevych, I. (2019). Sentence-BERT: sentence embeddings using Siamese
+BERT-networks. \emph{Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th
+International Joint Conference on Natural Language Processing (EMNLP-IJCNLP)}, 3980--3990.
+\nmdoi{10.18653/v1/D19-1410}}
 \nmref{RRIC2023a}{Ríos-Vila, A., Rizo, D., Iñesta, J. M. and Calvo-Zaragoza, J. (2023). End-to-end optical music
 recognition for pianoform sheet music. \emph{International Journal on Document Analysis and Recognition (IJDAR)},
 26(3), 347--362. \nmdoi{10.1007/s10032-023-00432-z}}
@@ -2298,6 +2776,12 @@ Lecture Notes in Computer Science, 20--37. \href{https://doi.org/10.1007/978-3-0
 \nmref{riosvila2026}{Ríos-Vila, A., Calvo-Zaragoza, J., Rizo, D. and Paquet, T. (2026). End-to-end full-page optical music
 recognition for pianoform sheet music. \emph{International Journal of Computer Vision}, 134(2), 49.
 \nmdoi{10.1007/s11263-025-02654-6}}
+\nmref{rism2016}{RISM (2016). Music incipit search(es). \emph{Répertoire International des Sources Musicales},
+10 November 2016. \href{https://rism.info/rism_online_catalog/2016/11/10/music-incipit-searchesthe-incipit-search-in-the.html}{\color{accent}rism.info/rism\_online\_catalog/2016/11/10}}
+\nmref{rismonline}{RISM Online (n.d.). Incipit search. \emph{RISM Online Documentation}. Read on 19 December 2026.
+\href{https://rism.online/docs/api/incipit-search/}{\color{accent}rism.online/docs/api/incipit-search}}
+\nmref{robertson2009}{Robertson, S. and Zaragoza, H. (2009). The probabilistic relevance framework: BM25 and beyond.
+\emph{Foundations and Trends in Information Retrieval}, 4(1--2), 1--174. \nmdoi{10.1561/1500000019}}
 \nmref{ronneberger2015}{Ronneberger, O., Fischer, P. and Brox, T. (2015). U-Net: convolutional networks for
 biomedical image segmentation. \emph{Medical Image Computing and Computer-Assisted Intervention -- MICCAI 2015},
 Lecture Notes in Computer Science, 234--241. \href{https://doi.org/10.1007/978-3-319-24574-4_28}{\color{accent}doi:10.1007/978-3-319-24574-4\_28}}
@@ -2307,6 +2791,8 @@ recognition in manuscripts from the Ricordi Archive. \emph{Audio Mostly 2024 -- 
 \nmref{simonetta2024b}{Simonetta, F., Mondal, R., Ludovico, L. A. and Ntalampiras, S. (2024). Handwritten Opera
 OMR. Dataset, code and model weights, CC BY-SA 4.0. Zenodo. \nmdoi{10.5281/zenodo.11186096}}
 
+\nmref{sparckjones1972}{Sparck Jones, K. (1972). A statistical interpretation of term specificity and its
+application in retrieval. \emph{Journal of Documentation}, 28(1), 11--21. \nmdoi{10.1108/eb026526}}
 \nmref{szegedy2015}{Szegedy, C., Liu, W., Jia, Y., Sermanet, P., Reed, S., Anguelov, D., Erhan, D., Vanhoucke, V. and
 Rabinovich, A. (2015). Going deeper with convolutions. \emph{2015 IEEE Conference on Computer Vision and Pattern
 Recognition (CVPR)}, 1--9. \nmdoi{10.1109/CVPR.2015.7298594}}
