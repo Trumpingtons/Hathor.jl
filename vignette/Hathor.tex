@@ -836,9 +836,8 @@ midi = render_midi(tk)        # the notes as a MIDI file, in bytes
 \end{Verbatim}
 
 Table~\ref{tab:verovio} gives the encodings each reads. Verovio.jl writes MEI, Plaine \& Easie, MIDI and timemaps,
-which say when each note sounds, to follow a recording; neither Verovio nor Verovio.jl writes MusicXML. Verovio.jl's
-library is built without Verovio's Humdrum tools, so it reads neither \texttt{**kern} nor the two encodings Verovio
-reads by converting them to \texttt{**kern} first.
+which say when each note sounds, to follow a recording; neither Verovio nor Verovio.jl writes MusicXML, and Verovio.jl
+reads \texttt{**kern} but does not write it.
 
 \begin{table}
   \small
@@ -853,16 +852,17 @@ reads by converting them to \texttt{**kern} first.
     Volpiano & plainchant, written in the letters of the Volpiano font & reads & reads\\
     GABC & Gregorian chant, for the Gregorio program & reads & reads\\
     Computerized Mensural Music Editing & editions of mensural music & reads & reads\\
-    Humdrum \texttt{**kern} & the analysis of music & reads & ---\\
+    Humdrum \texttt{**kern} & the analysis of music & reads & reads\\
     MuseData & the encodings of the classical repertoire made at Stanford's Center for Computer Assisted Research in
-    the Humanities & reads, through \texttt{**kern} & ---\\
-    Essen Associative Code & the Essen collection of folk songs & reads, through \texttt{**kern} & ---\\
+    the Humanities & reads, through \texttt{**kern} & reads, through \texttt{**kern}\\
+    Essen Associative Code & the Essen collection of folk songs & reads, through \texttt{**kern} & reads, through
+    \texttt{**kern}\\
     Digital Alternate Representation of Musical Scores & an encoding of the 1960s and 1970s & in builds that ask
     for it & ---\\
     \bottomrule
   \end{tabularx}
   \caption{The encodings Verovio reads, and those Verovio.jl reads (a dash: not read). Verovio.jl's library is
-  Verovio 6.5.0 built without its Humdrum tools, through which Verovio reads MuseData and the Essen Associative Code;
+  Verovio 6.5.0, which reads MuseData and the Essen Associative Code by converting them to \texttt{**kern} first;
   the Digital Alternate Representation of Musical Scores is left out of Verovio's builds unless asked for. Each
   encoding Verovio.jl reads was loaded and engraved by it for this table.}
   \label{tab:verovio}
