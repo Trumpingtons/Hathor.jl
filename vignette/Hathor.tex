@@ -35,8 +35,8 @@
 \fact{Purpose}{To read the image of a page of music (a printed score, a copyist's fair copy, a composer's autograph)
   and write what it says in a form a computer can play, search and print again.}
 \fact{Chapter 1}{What a score holds, for a reader who has never studied music: pitch, duration, what sounds together,
-  the marks around the notes, what the page leaves out, a thousand years of notations, handwriting, how a machine
-  reads a page, and the formats music is written in.}
+  the marks around the notes, what the page leaves out, a thousand years of notations, handwriting, large works
+  (operas, choral works and symphonies), how a machine reads a page, and the formats music is written in.}
 \fact{Chapter 2}{Teaching machines to read music, for a reader who has never studied machine learning: what
   reading a score means for a machine, printed and handwritten scores, how a neural network learns, what a model is,
   what can be done with transcribed music, training data and the published models.}
@@ -50,8 +50,8 @@
   melody.}
 \fact{Examples}{Engraved with Verovio from the sources in \texttt{resources/music} (Humdrum, ABC, MEI, MusicXML and
   Plaine \& Easie); the tune written in the five formats gives the same 14 notes in each.}
-\fact{Pages}{Scans of manuscripts and prints from the 10th to the 19th century, from Wikimedia Commons, in the public
-  domain but one (CC BY-SA 3.0), each credited where it is shown; and two test pages of FP-GrandStaff, read by
+\fact{Pages}{Scans of manuscripts and prints from the 10th to the 19th century, from Wikimedia Commons and the
+  Österreichische Nationalbibliothek, in the public domain but one (CC BY-SA 3.0), each credited where it is shown; and two test pages of FP-GrandStaff, read by
   Hathor.}
 \end{factsheet}
 
@@ -274,6 +274,7 @@ uses them.
 \end{marginfigure}
 
 \section{What the page leaves out}
+\label{sec:leftout}
 
 A score is not a complete description of the music. It relies on conventions every trained musician knows, and a
 reader that takes it literally gets it wrong. Five of them surprise newcomers most.
@@ -444,6 +445,107 @@ and telling who wrote a page, on CVC-MUSCIMA, 1,000 pages written by 50 musician
 (\nmcite{hajic2017}{Hajič and Pecina, 2017}). Reading a whole handwritten score, from the image to the music, is
 still a problem for research.
 
+\section{Large works: operas, choral works and symphonies}
+\label{sec:largeworks}
+
+A song or a sonata fits on two or three staves. A symphony, an oratorio or an opera gives every instrument and every
+voice a stave of its own, twenty or more in a system, and runs to hundreds of pages. Their size brings problems that
+small works do not have, for a person and more still for a machine.
+
+\subsection{Many staves, named once}
+
+In a full score each system holds every part, one stave each, in an order fixed by custom: today the woodwind at the
+top, then the brass and the percussion, the soloists and the choir, and the strings at the bottom. The order has
+changed over time: Haydn, in 1791, put his trumpets and timpani at the top (Figure~\ref{fig:haydn}). Brackets and
+braces join the staves of a family.
+
+The name of each instrument is written in full in the margin of the first system, and after that abbreviated or left
+out: on the second page of Haydn's symphony no stave is named. A reader knows which stave is the viola's only by
+counting from the top, and remembering where the count started. Many later scores leave out the staves of the
+instruments that are silent in a system, to save paper, so that the number of staves changes from system to system,
+and the fifth stave from the top can be the oboes' on one page and the horns' on the next.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.49\linewidth]{haydn95-1v}\hfill
+  \includegraphics[width=0.49\linewidth]{haydn95-2r}
+  \caption{Haydn's autograph of his Symphony No.~95 in C minor, 1791, the first two pages of the first movement
+  (British Library, Add MS 64935, folios 1v and 2r). On the first, twelve staves, each named in the margin:
+  trumpets and timpani in C, horns in E\fl, two oboes (two names crossed out and written again), flute, bassoons,
+  first and second violins, viola, cello and double bass. On the second, no stave is named. Public domain, Wikimedia
+  Commons.}
+  \label{fig:haydn}
+\end{figure}
+
+\subsection{Each instrument in its own notation}
+
+One system mixes keys and clefs. The transposing instruments (Section~\ref{sec:leftout}) are written in keys of their
+own: in Haydn's symphony, in C minor, the woodwind and the strings have three flats, while the horns in E\fl, the
+trumpets and the timpani have none. The violas read the alto clef; the cellos, bassoons and trombones the tenor clef
+in their high passages. To know what sounds at one moment, a reader has to read each stave in its own clef and with
+its own transposition.
+
+\subsection{Voices and words}
+
+In a choral work each voice has its stave, and the words run under its notes. A word sung over several notes is cut
+by hyphens; a last syllable held over several notes is followed by a line; a hymn stacks several verses under one
+melody. The voices often enter one after another with the same words, so that one text runs, shifted, under several
+staves: on the first page of the Credo of Bach's Mass in B minor the tenor begins alone and the bass follows
+(Figure~\ref{fig:bachcredo}). Bach wrote his sopranos, alto and tenor in C clefs; today they are written in the
+treble clef, the tenor's with an 8 below it, an octave lower than written. A hymnal puts four voices on two staves,
+two to a stave. The figures under the lowest stave are the continuo's chords (Section~\ref{sec:leftout}). Before
+about 1600 choral music was seldom written in score: each voice had its own part of the open choirbook
+(Figure~\ref{fig:compere}), or a book of its own.
+
+\begin{marginfigure}
+  \includegraphics[width=\linewidth]{bach-mass-credo}
+  \caption{The first page of the Credo of Bach's Mass in B minor, in his hand: eight staves, for two violins, two
+  sopranos, alto, tenor, bass and continuo, named in the first system only; the words under each voice, figures
+  under the continuo, and the ink of the other side of the leaf showing through. Public domain, Wikimedia
+  Commons.}
+  \label{fig:bachcredo}
+\end{marginfigure}
+
+\subsection{Opera}
+
+An opera alternates two kinds of music. In \term{recitative} the words carry the drama, and the score is often only
+the voice and the continuo, two staves; in arias, ensembles and choruses the orchestra plays, and the system grows to
+every stave. The layout changes with them, sometimes within a page: at the opening of the second act of
+\emph{Giunio Bruto}, Portia's recitative takes two staves, and the next system begins with two staves of violins
+(Figure~\ref{fig:caldara}). An opera score also holds text that is not sung: the act and the scene, the setting, the
+stage directions, and the name of the character above each voice. And it is long: an opera runs to several hundred
+pages, often bound in several volumes, and was often changed for a new production, so that one work can survive in
+several versions.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\linewidth]{caldara-giunio-bruto}
+  \caption{The opening of the second act of \emph{Giunio Bruto}, 1711, an opera of three composers, one act each;
+  this act is Antonio Caldara's (Österreichische Nationalbibliothek, Mus.Hs.16692). A scroll gives the act, the
+  scene, the setting (Flavia's apartment) and the stage direction (Flavia asleep in a chair with a letter in her
+  hand); a drawn initial bears the composer's name; Portia's recitative takes two staves, her voice with its words
+  and the continuo below it; the next system starts with two staves of violins. Public domain.}
+  \label{fig:caldara}
+\end{figure}
+
+\subsection{What this means for a machine}
+
+\begin{itemize}
+  \item The models of Chapter~\ref{chap:models} were trained on piano music, single staves and lead sheets; none on
+    full scores of twenty staves, or on pages whose number of staves changes from system to system.
+  \item Which instrument a stave belongs to is written on the first page only. A model that reads one page at a time
+    cannot know it: a reader of a whole score has to carry the count from page to page, and notice when a stave is
+    left out.
+  \item What a system sounds like depends on each stave's clef and transposition, and on words such as \emph{col
+    Basso} and \emph{a 2}, which stand for notes not on the page.
+  \item A model writes its transcription token by token, up to a length fixed in training, and long pages bring more
+    errors (Section~\ref{sec:smtwell}); a system of twenty staves is far longer than one of piano music.
+  \item The words under the notes have to be read as text and tied to their notes, syllable by syllable: a reader of
+    music and a reader of text in one.
+  \item The corpora with transcriptions to train and test on (Chapter~\ref{chap:data}) are mostly of piano music,
+    songs, single staves and lead sheets.
+\end{itemize}
+
 \section{How a machine reads a score}
 
 A recognition system for music goes through the stages a human reader goes through without noticing
@@ -565,25 +667,30 @@ lists those a reader of this Companion will meet.
 
 \begin{table}
   \small
-  \begin{tabularx}{\linewidth}{@{}P{24mm}P{25mm}L@{}}
+  \begin{tabularx}{\linewidth}{@{}P{24mm}P{25mm}LP{20mm}@{}}
     \toprule
-    Format & Written as & Made for\\
+    Format & Written as & Made for & In Hathor\\
     \midrule
-    Page images, PDF & pictures & what libraries and archives hold: the input of recognition\\
-    MusicXML & XML & exchanging scores between notation programs (MuseScore, Sibelius, Finale, Dorico); version 4.0 of 2021\\
-    MNX & JSON & the successor of MusicXML, being written by the same W3C group\\
-    MEI & XML & scholarly editions: variants, sources, editorial changes, and modules for mensural notation and neumes\\
-    Humdrum \texttt{**kern} & text in columns & the analysis of music (\nmcite{huron2002}{Huron, 2002}); \texttt{**mens} for mensural notation\\
-    ABC & text, one tune in a few lines & collections of folk tunes\\
-    Plaine \& Easie & text, one line & the incipits of the RISM catalogue of musical sources\\
-    LilyPond & text, a program's input & engraving with the LilyPond program\\
-    GABC & text & Gregorian chant, for the Gregorio program\\
-    Program files & closed or own formats & MuseScore (\texttt{.mscz}), Sibelius, Finale, Dorico\\
-    MIDI & events in time & playing: which key is pressed, when, how hard, and when released\\
-    Recognition encodings & tokens & training models: the agnostic and semantic encodings of PrIMuS, the \texttt{**kern} pieces of the Sheet Music Transformer\\
+    Page images, PDF & pictures & what libraries and archives hold: the input of recognition & reads PNG, JPEG and TIFF;
+    not PDF\\
+    MusicXML & XML & exchanging scores between notation programs (MuseScore, Sibelius, Finale, Dorico); version 4.0 of 2021 &
+    reads and writes\\
+    MNX & JSON & the successor of MusicXML, being written by the same W3C group & ---\\
+    MEI & XML & scholarly editions: variants, sources, editorial changes, and modules for mensural notation and neumes &
+    reads\\
+    Humdrum \texttt{**kern} & text in columns & the analysis of music (\nmcite{huron2002}{Huron, 2002}); \texttt{**mens} for mensural notation &
+    writes\\
+    ABC & text, one tune in a few lines & collections of folk tunes & ---\\
+    Plaine \& Easie & text, one line & the incipits of the RISM catalogue of musical sources & ---\\
+    LilyPond & text, a program's input & engraving with the LilyPond program & ---\\
+    GABC & text & Gregorian chant, for the Gregorio program & ---\\
+    Program files & closed or own formats & MuseScore (\texttt{.mscz}), Sibelius, Finale, Dorico & ---\\
+    MIDI & events in time & playing: which key is pressed, when, how hard, and when released & writes\\
+    Recognition encodings & tokens & training models: the agnostic and semantic encodings of PrIMuS, the \texttt{**kern} pieces of the Sheet Music Transformer &
+    reads and writes those of PrIMuS\\
     \bottomrule
   \end{tabularx}
-  \caption{The formats of written music. Their specifications: MusicXML at \href{https://www.w3.org/2021/06/musicxml40/}{\color{accent}w3.org/2021/06/musicxml40},
+  \caption{The formats of written music, and what Hathor reads and writes of each (a dash: neither). Their specifications: MusicXML at \href{https://www.w3.org/2021/06/musicxml40/}{\color{accent}w3.org/2021/06/musicxml40},
   MNX at \href{https://w3c-cg.github.io/mnx/docs/}{\color{accent}w3c-cg.github.io/mnx}, MEI at
   \href{https://music-encoding.org/guidelines/v5/content/}{\color{accent}music-encoding.org}, ABC at
   \href{https://abcnotation.com/wiki/abc:standard:v2.1}{\color{accent}abcnotation.com}, Plaine \& Easie at
@@ -951,7 +1058,7 @@ create an account and accept the authors' terms.
     gated\\
     \bottomrule
   \end{tabularx}
-  \caption{Published models for reading scores. Hathor runs SMT++, Jazzmus and homr (Chapter~\ref{chap:models}).}
+  \caption{Published models for reading scores. Hathor runs SMT++, Jazzmus, Transcoda and homr (Chapter~\ref{chap:models}).}
   \label{tab:models}
 \end{table}
 
@@ -1597,7 +1704,8 @@ Transcoda (\nmcite{dratschuk2026}{Dratschuk and Swoboda, 2026}) reads a whole pa
 It was trained only on pages made by computer, and it is meant to read real scans, of a kind it never saw in training,
 which its authors call reading \term{zero-shot}. Its authors put the effort into the data rather than the network: how the
 training pages are made, and how their transcriptions are written. They published the weights of the model in their
-paper under CC BY 4.0, and a larger later version, of 108 million weights, under CC BY-NC 4.0; Hathor runs neither.
+paper under CC BY 4.0, and a larger later version, of 108 million weights, under CC BY-NC 4.0. Hathor runs the first
+in Julia, step by step as its authors' code does (Section~\ref{sec:transcodahathor}), but not its grammar.
 
 \subsection{Its parts}
 
@@ -1612,7 +1720,7 @@ tokens.
     \toprule
     Part & What it does & Weights\\
     \midrule
-    Encoder & a ConvNeXt V2: describes the page as a grid of 47 by 33 places, 768 numbers each & 27,866,496\\
+    Encoder & a ConvNeXt V2: describes the page as a grid of 46 by 32 places, 768 numbers each & 27,866,496\\
     Projector & turns each description into 512 numbers & 2,624,000\\
     \multicolumn{3}{@{}l}{\emph{Decoder}}\\
     Token embedding & 512 numbers for each of the 3,000 tokens & 1,536,000\\
@@ -1634,7 +1742,7 @@ tokens.
       >={Stealth[length=5pt]}]
     \node[box] (page) {Page image\\{\footnotesize 1,485 × 1,050 pixels}};
     \node[box, right=of page] (encoder) {Encoder and projector\\{\footnotesize 30.5 million weights}};
-    \node[box, right=of encoder] (grid) {Grid of places\\{\footnotesize 47 × 33, 512 numbers each}};
+    \node[box, right=of encoder] (grid) {Grid of places\\{\footnotesize 46 × 32, 512 numbers each}};
     \node[box, below=12mm of grid] (decoder) {Decoder\\{\footnotesize 8 layers,\\ 28.3 million weights}};
     \node[box, left=of decoder] (token) {Next token\\{\footnotesize of 3,000, allowed\\ by the grammar}};
     \node[box, left=of token] (text) {\texttt{**kern}};
@@ -1681,6 +1789,43 @@ keep its \texttt{**kern} valid: a grammar of \texttt{**kern} forbids, at each st
 and keeps the number of columns the same from line to line. Its authors found that this changes the error rates
 little but makes every transcription one that a program can open.
 
+\subsection{Reading a page with Hathor}
+\label{sec:transcodahathor}
+
+Hathor's first reading downloads the weights, 235 MB, from Hugging Face, and checks that the file is the one
+published. A page is scaled to 1,050 pixels wide, its height in proportion, then cut or filled with white to 1,485
+pixels high, as the authors prepare it. By default Hathor writes the most likely token each time, as the model's own
+settings ask; with \texttt{beams = 3} it searches with three beams, as the authors read the pages of their published
+results. Hathor does not have the grammar of \texttt{**kern}.
+
+\begin{pbox}{Reading a page with Transcoda.}
+\begin{Verbatim}[fontsize=\footnotesize]
+using Hathor
+model = load_transcoda()                      # transcoda-59M-zeroshot-v1
+tokens, text = read_score(model, "page.png")
+tokens, text = read_score(model, "page.png"; beams = 3)
+print(text)
+\end{Verbatim}
+\end{pbox}
+
+On a page of the authors' benchmark of pages engraved by Verovio, one bar of a piano piece in F major under a title of
+made-up words, its first crotchet marked \emph{cresc.}, Hathor writes 27 tokens, which make the \texttt{**kern}
+below: the authoritative transcription, character for character. The title and the \emph{cresc.} are not in it, as
+the model was trained to pass over them. Its \texttt{**kern} has neither the first line of \texttt{**kern}s nor the
+last of \texttt{*-}s.
+
+\begin{pbox}{What Transcoda reads on a page of one bar: the clefs, the key, the time, a crotchet chord on each stave,
+a crotchet rest on each, and the final bar line.}
+\begin{Verbatim}[fontsize=\footnotesize]
+*clefF4  *clefG2
+*k[b-]   *k[b-]
+*M3/4    *M3/4
+4FF 4F   4A 4f
+4r       4r
+==       ==
+\end{Verbatim}
+\end{pbox}
+
 \subsection{How well it reads}
 
 Its authors compare models with an error rate that does not depend on how each writes: the symbols of the music read,
@@ -1690,6 +1835,16 @@ LEGATO's 43.9\% and SMT++'s 92.2\%. On 102 scans of Polish printed scores, 64.0\
 scans were also among the pages the authors used to choose between versions of their model during training. Its
 characteristic error comes from the fixed form: it leaves out the accidentals printed only as reminders, since its
 training transcriptions had none.
+
+Hathor read 40 pages of that benchmark, drawn at random. With the most likely token each time, 25 of them are the
+authoritative transcription character for character; with three beams, 29. On the 39 pages but one, the character
+error rate of the \texttt{**kern} is 2.3\% with one beam and 1.9\% with three, and its symbol error rate, counted
+on what lies between tabs and line breaks, 4.1\% and 3.1\%. The one left out is a melody with rests of three and six
+bars, written in \texttt{**kern} as one bar's rest after another: the model reads its first bars, then loses count
+among the bars of rest and writes them again and again, with one beam as with three, until it reaches its limit of
+2,048 tokens. With it, the rates are 14.4\% and 13.9\% of the characters. A page took 3.2 seconds with one beam and
+6.8 with three (the medians), on the processor of a laptop (an Apple M4, ten cores). The rates are not those of the
+authors, who count errors on the symbols of the music at their moments in the bar.
 
 \section{LEGATO 2}
 \label{sec:legato}
@@ -2429,7 +2584,7 @@ adapters for pages of the old kind.
 \section{Fine-tuning with Hathor and Seshat}
 \label{sec:finetunehathor}
 
-Hathor reads three of the published models, SMT++, Jazzmus and homr, but does not train them. It trains models of
+Hathor reads four of the published models, SMT++, Jazzmus, Transcoda and homr, but does not train them. It trains models of
 its own only for single staves, on PrIMuS (\texttt{train\_stave\_model}), with the training code of Seshat, its
 companion package for reading text: AdamW at a learning rate of 0.001, until the error on the checking staves has
 not improved for 10 epochs.
