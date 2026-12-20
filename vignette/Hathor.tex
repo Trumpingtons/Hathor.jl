@@ -36,7 +36,8 @@
   and write what it says in a form a computer can play, search and print again.}
 \fact{Chapter 1}{What a score holds, for a reader who has never studied music: pitch, duration, what sounds together,
   the marks around the notes, what the page leaves out, a thousand years of notations, handwriting, large works
-  (operas, choral works and symphonies), how a machine reads a page, and the formats music is written in.}
+  (operas, choral works and symphonies), how a machine reads a page, the formats music is written in, and how Verovio
+  and Verovio.jl engrave them.}
 \fact{Chapter 2}{Teaching machines to read music, for a reader who has never studied machine learning: what
   reading a score means for a machine, printed and handwritten scores, how a neural network learns, what a model is,
   what can be done with transcribed music, training data and the published models.}
@@ -806,6 +807,66 @@ duration played. Mensural notation, where the length of a note depends on the no
 is not placed in time. \fn{validate\_mei} checks a file against the schema of MEI 5.1, downloaded the first time and
 checked by its hash, and gives each error with its line; the rules a grammar cannot express, such as that a reference
 names an element of the file, are not checked.
+
+\section{Engraving: Verovio and Verovio.jl}
+\label{sec:verovio}
+
+Engraving, a word from the time when music was cut into copper plates, is the art of laying out the symbols of a
+score: the notes spaced by their durations, stems turned up or down by the place of the note on the stave, beams
+sloping with the melody, accidentals stacked so that they do not collide, slurs and ties curving clear of the notes.
+An engraver made these choices by eye; a program has to make them by rule. The musical examples of this Companion are
+engraved by Verovio (\nmcite{pugin2014}{Pugin, Zitellini and Roland, 2014}), a library written in C++ at the RISM
+Digital Center and published under the GNU Lesser General Public License. Verovio reads an encoding, lays it out page
+by page and draws each page as SVG (Scalable Vector Graphics), in which every symbol keeps the identifier of the
+element it draws, so that a note can be coloured while it sounds or found by a click. Its symbols come from music
+fonts made to the Standard Music Font Layout, which gives each symbol of Western notation a fixed place in the font:
+Verovio draws with Leipzig unless told otherwise, and Bravura comes with it.
+
+Verovio.jl brings Verovio to Julia. It calls Verovio's own interface in C, from a library built for every system
+Julia runs on (Linux, Windows, macOS and FreeBSD, 18 builds in all) and downloaded the first time it is used. A
+toolkit holds one score and its options; a score is loaded from a file or from text, and drawn or written again:
+
+\begin{Verbatim}[fontsize=\footnotesize]
+using Verovio
+tk = Toolkit()
+load_file!(tk, "tune.abc")    # or .mei, .musicxml, .mxl, .pae
+svg = render_svg(tk, 1)       # the first page, as SVG
+mei = render_mei(tk)          # the score in MEI
+midi = render_midi(tk)        # the notes as a MIDI file, in bytes
+\end{Verbatim}
+
+Table~\ref{tab:verovio} gives the encodings each reads. Verovio.jl writes MEI, Plaine \& Easie, MIDI and timemaps,
+which say when each note sounds, to follow a recording; neither Verovio nor Verovio.jl writes MusicXML. Verovio.jl's
+library is built without Verovio's Humdrum tools, so it reads neither \texttt{**kern} nor the two encodings Verovio
+reads by converting them to \texttt{**kern} first.
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{34mm}LP{17mm}P{17mm}@{}}
+    \toprule
+    Encoding & Made for & Verovio & Verovio.jl\\
+    \midrule
+    MEI & scholarly editions & reads & reads\\
+    MusicXML, also compressed (\texttt{.mxl}) & exchanging scores between notation programs & reads & reads\\
+    ABC & collections of folk tunes & reads & reads\\
+    Plaine \& Easie & the incipits of the RISM catalogue & reads & reads\\
+    Volpiano & plainchant, written in the letters of the Volpiano font & reads & reads\\
+    GABC & Gregorian chant, for the Gregorio program & reads & reads\\
+    Computerized Mensural Music Editing & editions of mensural music & reads & reads\\
+    Humdrum \texttt{**kern} & the analysis of music & reads & ---\\
+    MuseData & the encodings of the classical repertoire made at Stanford's Center for Computer Assisted Research in
+    the Humanities & reads, through \texttt{**kern} & ---\\
+    Essen Associative Code & the Essen collection of folk songs & reads, through \texttt{**kern} & ---\\
+    Digital Alternate Representation of Musical Scores & an encoding of the 1960s and 1970s & in builds that ask
+    for it & ---\\
+    \bottomrule
+  \end{tabularx}
+  \caption{The encodings Verovio reads, and those Verovio.jl reads (a dash: not read). Verovio.jl's library is
+  Verovio 6.5.0 built without its Humdrum tools, through which Verovio reads MuseData and the Essen Associative Code;
+  the Digital Alternate Representation of Musical Scores is left out of Verovio's builds unless asked for. Each
+  encoding Verovio.jl reads was loaded and engraved by it for this table.}
+  \label{tab:verovio}
+\end{table}
 
 \chapter{Teaching machines to read music: neural networks and optical music recognition}
 \label{chap:reading}
