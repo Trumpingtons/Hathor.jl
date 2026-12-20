@@ -290,4 +290,40 @@ const KERN_TEST_SCORE = """<?xml version="1.0" encoding="UTF-8"?>
 		@test (detector.names, detector.size, summary.(boxes), summary.(fewer)) ==
 			(["staff", "text"], 64, [("staff", 0.880797, 0, 0, 96, 64), ("staff", 0.880797, 32, 0, 128, 64)], [("staff", 0.880797, 0, 0, 96, 64)])
 	end
+	@testset "Transcoda's parts: a page scaled to 1050 pixels wide and padded or cut to 1485 high, a block of the ConvNeXt V2 with its global response normalisation, the rotary positions and the repetition penalty" begin
+		norm = Hathor.SMTNorm(Float32[1, 1], Float32[0, 0], 1f-6)
+		empty = Hathor.SMTNorm(Float32[], Float32[], 0f0)
+		none = Matrix{Float32}(undef, 0, 0)
+		model = Hathor.TranscodaModel(none, Float32[], empty, Hathor.ConvNeXtV2Stage[], none, Float32[], none, Float32[], none,
+			Hathor.TranscodaLayer[], empty, none, Float32[], String[], 1, 2, 8, Float32[], 1050, 1485, "parts")
+		# a grey page of 2100 by 100 pixels of 51: 1050 by 50, each value (51 / 255 - 0.5) / 0.5 = -0.6 in each band, and
+		# white rows, 1, below it; a page of 525 by 1000 is 1050 by 2000, cut to 1485
+		wide = Hathor.transcoda_image(model, fill(UInt8(51), 1, 2100, 100))
+		tall = Hathor.transcoda_image(model, fill(UInt8(51), 3, 525, 1000))
+		r(x) = round.(extrema(x); digits = 6)
+		@test (size(wide), r(wide[:, :, 1:50]), r(wide[:, :, 51:end]), size(tall), r(tall)) ==
+			((3, 1050, 1485), (-0.6f0, -0.6f0), (1f0, 1f0), (3, 1050, 1485), (-0.6f0, -0.6f0))
+		# a block of two channels on two pixels, (1, 3) and (2, 2): the convolution leaves them, the normalisation makes
+		# them (-1, 1) / √(1 + 10⁻⁶) and (0, 0), the first linear layer keeps them as the first two of eight hidden channels,
+		# GELU makes the first (-0.158655, 0.841344); their norms over the page, 0.158655 and 0.841344, divided by their mean
+		# over the eight channels, 0.125, scale them by 2.269233 and 7.730703, to (-0.360026, 6.504182); the second linear
+		# layer adds them for the first channel and takes the first from the second for the second, with biases 0.5 and
+		# -0.5: (1 + 6.644156, 3 + 6.364208) and (2.5, 1.5)
+		centre = zeros(Float32, 7, 7, 2)
+		centre[4, 4, :] .= 1
+		expand = zeros(Float32, 8, 2)
+		expand[1, 1] = expand[2, 2] = 1
+		contract = zeros(Float32, 2, 8)
+		contract[1, 1:2] .= 1
+		contract[2, 1:2] .= (-1, 1)
+		block = Hathor.ConvNeXtV2Block(centre, zeros(Float32, 2), norm, expand, zeros(Float32, 8), ones(Float32, 8), zeros(Float32, 8), contract, Float32[0.5, -0.5])
+		x = Hathor.block!(reshape(Float32[1, 3, 2, 2], 2, 2, 1), block)
+		@test round.(vec(x); digits = 4) == Float32[7.6442, 9.3642, 2.5, 1.5]
+		# two heads of four numbers at position 1, turned by 1 and 0.01 radians, pair by pair: (1, 0) to (cos 1, sin 1)
+		# and (0, 1) to (-sin 0.01, cos 0.01)
+		turned = Hathor.rotate!(Float32[1, 0, 0, 1, 1, 0, 0, 1], 1, 2, Float32[1, 0.01])
+		@test round.(turned; digits = 6) == repeat(Float32[0.540302, 0.841471, -0.01, 0.99995], 2)
+		# the scores of the tokens 0 and 1 (the second written twice), 2 divided by 1.1 and -2 multiplied by it
+		@test Hathor.penalise!(Float32[2, -2, 1, 0.5], [0, 1, 1], 1.1f0) ≈ Float32[1.818182, -2.2, 1, 0.5]
+	end
 end

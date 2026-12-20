@@ -66,13 +66,21 @@ they are there already, each checked by its SHA-256.
 function download_smt(name::Symbol = :smt_fp_grandstaff; folder::AbstractString = joinpath(models_folder(), replace(String(name), '_' => '-')))
 	haskey(SMT_MODELS, name) || throw(ArgumentError("Hathor has no SMT model named $(name); it has $(join(sort!(collect(keys(SMT_MODELS))), ", "))."))
 	source = SMT_MODELS[name]
+	download_pinned(source.repository, source.commit, source.files, folder)
+end
+
+"""
+The `files` (name => SHA-256) of the Hugging Face `repository` at `commit`, downloaded into `folder` unless they are
+there already, each checked by its SHA-256; `folder`.
+"""
+function download_pinned(repository::AbstractString, commit::AbstractString, files::Vector{Pair{String, String}}, folder::AbstractString)
 	mkpath(folder)
-	for (file, sha) in source.files
+	for (file, sha) in files
 		path = joinpath(folder, file)
 		isfile(path) && bytes2hex(open(SHA.sha256, path)) == sha && continue
-		url = "https://huggingface.co/$(source.repository)/resolve/$(source.commit)/$(file)"
+		url = "https://huggingface.co/$(repository)/resolve/$(commit)/$(file)"
 		Downloads.download(url, path; headers = ["User-Agent" => "Hathor.jl (https://github.com/Trumpingtons/Hathor.jl)"])
-		bytes2hex(open(SHA.sha256, path)) == sha || error("$(file) of $(source.repository) downloaded with a SHA-256 other than $(sha).")
+		bytes2hex(open(SHA.sha256, path)) == sha || error("$(file) of $(repository) downloaded with a SHA-256 other than $(sha).")
 	end
 	folder
 end
