@@ -21,7 +21,8 @@ export YOLODetector, YOLOBox, load_yolo, detect_regions
 export TranscodaModel, TRANSCODA_MODELS, download_transcoda, load_transcoda
 export ZeusModel, ZEUS_MODELS, download_zeus, load_zeus, read_system, lmx_music_xml
 export TorchvisionResNet, TorchvisionDenseNet, TorchvisionGoogLeNet
-export RicordiClassifier, RICORDI_MODELS, RICORDI_CLASSES, download_ricordi, load_ricordi, classify_blob
+export RicordiClassifier, RICORDI_MODELS, RICORDI_CLASSES, download_ricordi, load_ricordi, classify_blob, RicordiBlob, ricordi_blobs
+export StaffLineRemover, download_staff_lines, load_staff_lines, remove_staff_lines
 export ONNXNetwork, download_music_xml_schema, validate_music_xml, music_xml_timeline, music_xml_midi, music_xml_kern
 export MEI_EVENTS, mei_timeline, download_mei_schema, validate_mei
 export HOMR_MODELS, download_homr, HomrTransformer, HomrSymbol, load_homr_transformer, read_stave
@@ -54,6 +55,10 @@ include("lead_sheet.jl")
 include("zeus.jl")
 include("lmx.jl")
 include("torchvision.jl")
+include("blobs.jl")
+
+# The staff-line removal of Gallego and Calvo-Zaragoza, ported: GPL-3.0 (src/staff_lines/staff_lines.jl)
+include("staff_lines/staff_lines.jl")
 include("ricordi.jl")
 
 # Transcoda, ported: AGPL-3.0 (src/transcoda/transcoda.jl)

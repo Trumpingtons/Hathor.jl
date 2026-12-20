@@ -124,6 +124,9 @@ as the dataset's blobs are, is read as Pillow reads it: its values above 255 mad
 """
 ricordi_image(path::AbstractString) = ricordi_image(ricordi_bytes(path))
 
+"""A value of 16 bits as Pillow's RGB of a grey image of 16 bits gives it: as it is up to 255, 255 above."""
+pillow_byte(v::UInt16) = v <= 0x00ff ? UInt8(v) : 0xff
+
 """
 The image at `path` as bytes (bands, width, height), as Pillow's `convert("RGB")` gives the authors' blobs: a grey
 PNG of 16 bits opened in Pillow's mode I;16, its values from 0 to 255 kept and every higher one made 255; any other
@@ -136,8 +139,7 @@ function ricordi_bytes(path::AbstractString)
 		height, width = size(image)
 		bytes = Array{UInt8}(undef, 1, width, height)
 		for y in 1:height, x in 1:width
-			v = reinterpret(Seshat.ColorTypes.gray(image[y, x]))
-			bytes[1, x, y] = v <= 0x00ff ? UInt8(v) : 0xff
+			bytes[1, x, y] = pillow_byte(reinterpret(Seshat.ColorTypes.gray(image[y, x])))
 		end
 		return bytes
 	end
@@ -184,3 +186,54 @@ function classify_blob(model::RicordiClassifier, image)
 	entropy = -sum(q * log(min(1f0, q + 1f-10)) for q in p) / log(Float32(length(p)))
 	model.classes[argmax(p)], p, 1 - entropy
 end
+
+"""
+	RicordiBlob
+
+A blob of a page, as the authors' `preprocess.py` cuts it: `image`, its bytes (1, width, height) as their classifiers
+read the PNG they save it in; `box`, the pixels of the page it covers (left, top, right, bottom, from 1); and
+`sigma`, the scale of the Gaussian that found it.
+"""
+struct RicordiBlob
+	image::Array{UInt8, 3}
+	box::NTuple{4, Int}
+	sigma::Float64
+end
+
+"""
+	ricordi_blobs(remover::StaffLineRemover, page; threshold = 0.3) -> Vector{RicordiBlob}
+
+The blobs of a page of a manuscript, as the authors of the Ricordi classifiers make them: the staff lines removed
+([`remove_staff_lines`](@ref), at `threshold`); the blobs of what is left found by differences of Gaussians of σ
+from 10 to 50, above 0.1 ([`Hathor.gaussian_blobs`](@ref)), the strongest first; each cut as a square of twice its
+σ, rounded, about its centre, kept within the page; its contrast stretched from its darkest to its lightest pixel
+over 16 bits, as they save it, and read as Pillow reads it, the values above 255 made 255. Each blob can be given
+to [`classify_blob`](@ref). `page` is a path or Seshat's (bands, width, height) bytes. The authors save the page
+without its staff lines as a JPEG and read it back before they cut it; here it is cut as it is.
+"""
+function ricordi_blobs(remover::StaffLineRemover, page; threshold::Real = 0.3)
+	staffless = remove_staff_lines(remover, page isa AbstractString ? read_image(page) : page; threshold)
+	[ricordi_cut(staffless, blob) for blob in gaussian_blobs(staffless ./ 255; min_sigma = 10, max_sigma = 50, threshold = 0.1)]
+end
+
+"""
+The blob (x, y, σ) of a page without its staff lines, as the authors' `preprocess.py` cuts and saves it and their
+classifiers read it: a square of twice σ (rounded) about its centre, kept within the page, its contrast stretched over
+16 bits, then read as Pillow reads it.
+"""
+function ricordi_cut(staffless::AbstractMatrix{UInt8}, (x, y, sigma)::NTuple{3, Float64})
+	w, h = size(staffless)
+	r = round(Int, sigma)
+	# the authors' rows and columns from 0, centre c - r to c + r - 1: from 1, the same
+	left, right = max(1, Int(x) - r), min(w, Int(x) + r - 1)
+	top, bottom = max(1, Int(y) - r), min(h, Int(y) + r - 1)
+	cut = staffless[left:right, top:bottom]
+	low, high = extrema(cut)
+	# scikit-image's rescale_intensity and img_as_uint: from 0 to 65535, rounded; a blob of one value is 0 where it is
+	# 0 and 65535 elsewhere
+	wide = low == high ? [v == 0 ? 0x0000 : 0xffff for v in cut] :
+		[round(UInt16, 65535 * (Int(v) - low) / (Int(high) - low)) for v in cut]
+	RicordiBlob(reshape(pillow_byte.(wide), 1, size(cut)...), (left, top, right, bottom), sigma)
+end
+
+classify_blob(model::RicordiClassifier, blob::RicordiBlob) = classify_blob(model, blob.image)

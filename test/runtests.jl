@@ -370,4 +370,27 @@ const KERN_TEST_SCORE = """<?xml version="1.0" encoding="UTF-8"?>
 		class, p, confidence = classify_blob(model, fill(0x64, 1, 7, 5))
 		@test (class, round.(p; digits = 6), round(confidence; digits = 6)) == ("relevant", Float32[0.25, 0.75], 0.188722f0)
 	end
+
+	@testset "A page cut into blobs for the Ricordi classifiers: Theano's pooling a pixel earlier, the windows of the staff-line removal, a blob found by differences of Gaussians, the overlap of two disks, and a blob cut and stretched" begin
+		# 4 by 4, x[i, j] = i + 4(j - 1): each window covers a pixel and the one before, zero before the first:
+		# rows {1} and {2, 3}, columns {1} and {2, 3}, so 1, 3, 1 + 8 and 3 + 8
+		@test vec(Hathor.theano_maxpool(reshape(Float32.(1:16), 4, 4, 1, 1))) == Float32[1, 3, 9, 11]
+		# across 600 pixels, windows at 0 and 256, and the last moved back to end at 599 - 1: from 1, 1, 257 and 344
+		@test (Hathor.staff_lines_windows(600), Hathor.staff_lines_windows(512)) == ([1, 257, 344], [1, 257])
+		# one bright pixel: σ 1, 1.6, 2.56 and 4.096 for σ from 1 to 3; the difference at the pixel largest for the first
+		# two, (0.159155 - 0.062170) / 0.6 = 0.1616, above 0.1, and nowhere else the largest of its neighbours above it
+		dot = zeros(101, 101)
+		dot[51, 51] = 1
+		@test Hathor.gaussian_blobs(dot; min_sigma = 1, max_sigma = 3, threshold = 0.1) == [(51.0, 51.0, 1.0)]
+		# two disks of radius 1, their centres 1 apart: (2 acos(1/2) - √3/2) / π of either; one inside the other, all
+		@test round(Hathor.disk_overlap(1.0, 1.0, 1.0); digits = 6) == 0.391002
+		@test Hathor.blob_overlap((5.0, 5.0, 2.0), (5.0, 6.0, 1.0)) == 1.0
+		# σ 10 at (5, 5) of a page of 30: rows and columns 5 - 10 to 5 + 9, within the page, 1 to 14; its darkest pixel
+		# 0, the others 100 and 200 made 32768 and 65535 of 16 bits, 255 as Pillow reads them
+		page = fill(0x64, 30, 30)
+		page[3, 4] = 0x00
+		page[7, 7] = 0xc8
+		blob = Hathor.ricordi_cut(page, (5.0, 5.0, 10.0))
+		@test (blob.box, size(blob.image), count(==(0x00), blob.image), all(v -> v in (0x00, 0xff), blob.image)) == ((1, 1, 14, 14), (1, 14, 14), 1, true)
+	end
 end
