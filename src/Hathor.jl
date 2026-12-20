@@ -11,7 +11,7 @@ using Seshat
 using Seshat: TrainingLine, PendingImage, line_image, read_lines
 using CodecZlib, Downloads, Random, Tar
 import EzXML, MIDI
-import HDF5, JSON, LinearAlgebra, NNlib, SHA, SpecialFunctions, XML2_jll
+import JSON, LinearAlgebra, NNlib, SHA, SpecialFunctions, XML2_jll
 using Statistics: mean, median, std
 
 export Stave, PRIMUS_ADDRESS, download_primus, primus_staves, stave_text, split_staves, training_lines, stave_model

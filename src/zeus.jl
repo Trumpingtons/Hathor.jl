@@ -1,11 +1,11 @@
 # Zeus (Mayer, Straka, Hajič and Pecina, 2024), which reads a system of pianoform music into the Linearized MusicXML
 # (LMX) of its authors, ported from their code (github.com/ufal/olimpic-icdar24, at the commit f4f45ac: zeus/zeus.py),
 # Copyright the Institute of Formal and Applied Linguistics, Charles University, MIT License. Its weights are the 2024
-# models of the authors' releases, under CC BY-SA 4.0, in the Keras HDF5 files they were saved in.
+# models of the authors' releases, under CC BY-SA 4.0, their Keras files converted to safetensors, each tensor under its
+# name and with its values unchanged, and published with the authors' other files in Hathor's release models-1.
 
-"""Where a Zeus model is published: the release of github.com/ufal/olimpic-icdar24, its archive and the archive's SHA-256."""
+"""Where a Zeus model is published: its archive in Hathor's release models-1 and the archive's SHA-256."""
 struct ZeusSource
-	release::String
 	archive::String
 	sha256::String
 end
@@ -14,33 +14,34 @@ end
 The Zeus models Hathor reads, each by its name: `:zeus_olimpic`, trained on the synthetic systems of OLiMPiC 1.0
 (zeus-olimpic-1.0-2024-02-12); `:zeus_grandstaff_lmx`, on GrandStaff's systems in LMX (zeus-grandstaff-lmx-1.0-2024-02-12);
 `:zeus_camera_grandstaff_lmx`, on Camera GrandStaff's, distorted as if photographed
-(zeus-camera-grandstaff-lmx-1.0-2024-02-12). All CC BY-SA 4.0.
+(zeus-camera-grandstaff-lmx-1.0-2024-02-12). All CC BY-SA 4.0, from the authors' releases (zeus-release and
+grandstaff-models of github.com/ufal/olimpic-icdar24), their weights converted to safetensors.
 """
 const ZEUS_MODELS = Dict(
-	:zeus_olimpic => ZeusSource("zeus-release", "zeus-olimpic-1.0-2024-02-12.model.tar.gz",
-		"85f601cb7370175754c0cd9b2d4799f5a744c6d25e5e4f18705b08b79a0c54d2"),
-	:zeus_grandstaff_lmx => ZeusSource("grandstaff-models", "zeus-grandstaff-lmx-1.0-2024-02-12.model.tar.gz",
-		"b7f5a918c1f59708a51e5a07af6a71ba44460ed6ad58cccbd82f3c5805775df7"),
-	:zeus_camera_grandstaff_lmx => ZeusSource("grandstaff-models", "zeus-camera-grandstaff-lmx-1.0-2024-02-12.model.tar.gz",
-		"a3317b6b4b4b1d75432d10d5a16e3610b1217de6e663be62ffb15b443170f4bf"),
+	:zeus_olimpic => ZeusSource("zeus-olimpic-1.0-2024-02-12.tar.gz",
+		"1a678540781a244124a9eb3c1e149d6f285a968e077ecd8a225301c9d4df7eaa"),
+	:zeus_grandstaff_lmx => ZeusSource("zeus-grandstaff-lmx-1.0-2024-02-12.tar.gz",
+		"0552a08ac3ab0f6b380528222d827e71f7445c1ea6ae63c32d25158c8d0476e8"),
+	:zeus_camera_grandstaff_lmx => ZeusSource("zeus-camera-grandstaff-lmx-1.0-2024-02-12.tar.gz",
+		"b267b9e09c0b18f0b0ec4267d53f5e435d1eb73ce740bf90d38cdf7d555ce0a1"),
 )
 
 """The files of a Zeus model Hathor reads from its archive."""
-const ZEUS_FILES = ("options.json", "tags.txt", "weights.h5", "README.md", "LICENSE")
+const ZEUS_FILES = ("options.json", "tags.txt", "weights.safetensors", "README.md", "LICENSE", "NOTICE.md")
 
 """
 	download_zeus(name = :zeus_olimpic; folder = joinpath(models_folder(), ...)) -> folder
 
-The model `name` of [`ZEUS_MODELS`](@ref), downloaded from the authors' release on GitHub unless it is in `folder`
+The model `name` of [`ZEUS_MODELS`](@ref), downloaded from Hathor's release on GitHub unless it is in `folder`
 already, its archive checked by its SHA-256 and unpacked: its options, its tags (the LMX tokens it writes), its weights,
-its README and its licence.
+its README, its licence and the notice of the conversion of its weights.
 """
 function download_zeus(name::Symbol = :zeus_olimpic;
 		folder::AbstractString = joinpath(models_folder(), replace(String(name), '_' => '-')))
 	haskey(ZEUS_MODELS, name) || throw(ArgumentError("Hathor has no Zeus model named $(name); it has $(join(sort!(collect(keys(ZEUS_MODELS))), ", "))."))
 	all(file -> isfile(joinpath(folder, file)), ZEUS_FILES) && return folder
 	source = ZEUS_MODELS[name]
-	url = "https://github.com/ufal/olimpic-icdar24/releases/download/$(source.release)/$(source.archive)"
+	url = "https://github.com/Trumpingtons/Hathor.jl/releases/download/models-1/$(source.archive)"
 	bytes = take!(Downloads.download(url, IOBuffer(); headers = ["User-Agent" => "Hathor.jl (https://github.com/Trumpingtons/Hathor.jl)"]))
 	bytes2hex(SHA.sha256(bytes)) == source.sha256 || error("$(source.archive) downloaded with a SHA-256 other than $(source.sha256).")
 	mkpath(folder)
@@ -106,16 +107,21 @@ end
 	load_zeus(folder) -> ZeusModel
 
 A Zeus model of [`ZEUS_MODELS`](@ref), downloaded if need be ([`download_zeus`](@ref)), or from a `folder` with its
-`options.json`, `tags.txt` and `weights.h5`, as the authors' releases hold them: the encoder and decoder that `zeus.py`
-builds from the options, with the weights Keras saved, by their names.
+`options.json`, `tags.txt` and `weights.safetensors`: the encoder and decoder that `zeus.py` builds from the options,
+with the weights Keras saved, by their names in its file.
 """
 load_zeus(name::Symbol = :zeus_olimpic) = load_zeus(download_zeus(name))
 
 function load_zeus(folder::AbstractString)
 	options = JSON.parsefile(joinpath(folder, "options.json"))
 	tags = readlines(joinpath(folder, "tags.txt"))
-	HDF5.h5open(joinpath(folder, "weights.h5")) do file
-		tensor(path) = Array{Float32}(read(file[path]))
+	path = joinpath(folder, "weights.safetensors")
+	file = Seshat.read_safetensors(read(path), path)[2]
+	names = collect(keys(file))
+	# the parts of the names of the tensors below `prefix`, at `depth`, as the groups of Keras's file held them
+	parts(prefix, depth) = unique(split(n, '/')[depth] for n in names if startswith(n, prefix))
+	let
+		tensor(name) = torch_array(file, name)
 		# Keras's kernels (height, width, inputs, outputs) read as (outputs, inputs, width, height)
 		kernel(i) = permutedims(tensor("model_1/conv2d$(i == 0 ? "" : "_$(i)")/kernel:0"), (3, 4, 2, 1))
 		convolutions, norms = Ref(0), Ref(-1)
@@ -136,20 +142,19 @@ function load_zeus(folder::AbstractString)
 			end
 			ZeusStage(shortcut, blocks)
 		end
-		groups = sort!(filter(k -> startswith(k, "bidirectional"), keys(file["model_1"])); by = k -> k == "bidirectional" ? 0 : parse(Int, split(k, '_')[2]))
+		groups = sort!(parts("model_1/bidirectional", 2); by = k -> k == "bidirectional" ? 0 : parse(Int, split(k, '_')[2]))
 		length(groups) == options["rnn_layers"] || error("$(folder): $(length(groups)) LSTMs, not the $(options["rnn_layers"]) of its options.")
 		direction(group, side) = begin
-			g = file["model_1/$(group)"]
-			layer = only(filter(k -> startswith(k, side), keys(g)))
-			cell = only(keys(g[layer]))
+			layer = only(filter(k -> startswith(k, side), parts("model_1/$(group)/", 3)))
+			cell = only(parts("model_1/$(group)/$(layer)/", 4))
 			p = "model_1/$(group)/$(layer)/$(cell)"
 			Seshat.LSTMDirection(tensor("$(p)/kernel:0"), tensor("$(p)/recurrent_kernel:0"), tensor("$(p)/bias:0"))
 		end
 		encoders = [Seshat.BidirectionalLSTM(direction(g, "forward"), direction(g, "backward")) for g in groups]
 		options["rnn_layers_decoder"] == 1 || error("$(folder): a decoder of $(options["rnn_layers_decoder"]) cells; Hathor reads Zeus's of one.")
 		attention = "rnn/rnn/with_attention"
-		cell = only(filter(k -> startswith(k, "lstm_cell"), keys(file[attention])))
-		output = only(filter(k -> startswith(k, "dense"), keys(file)))
+		cell = only(parts("$(attention)/lstm_cell", 4))
+		output = only(parts("dense", 1))
 		ZeusModel(tensor("model_1/conv2d/kernel:0") |> k -> permutedims(k, (3, 4, 2, 1)), stages, encoders,
 			tensor("embedding/embedding/embeddings:0"),
 			tensor("rnn/dense/kernel:0"), tensor("rnn/dense/bias:0"),

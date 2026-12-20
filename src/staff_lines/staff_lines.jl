@@ -4,12 +4,20 @@
 # code its authors publish with its weights (github.com/ajgallego/staff-lines-removal, at the commit 010bf73:
 # utilAutoencoderModels.py, demo.py and utilDataGenerator.py), Copyright Antonio-Javier Gallego and Jorge
 # Calvo-Zaragoza, licensed under the GNU General Public License, version 3. The files of src/staff_lines are this port
-# and keep that licence; the rest of Hathor is MIT and only calls them.
+# and keep that licence; the rest of Hathor is MIT and only calls them. The weights are the authors' Keras file
+# converted to safetensors, each tensor under its name and with its values unchanged, published with their licence
+# in Hathor's release models-1.
 
-"""The model of Gallego and Calvo-Zaragoza for grey images, trained on the grey scores of the ICDAR/GREC 2013 staff removal competition, at its authors' commit 010bf73."""
-const STAFF_LINES_MODEL = (commit = "010bf73defe783126d0ea37ad3fbf7a0e9bcd964",
-	file = "model_weights_GR_256x256_s256_l3_f96_k5_se1_e200_b8_p25_esg.h5",
-	sha256 = "d270fd5553eca316e9eb9436193448f1b508d622ffd42adbdfe5a529f3d92f21")
+"""
+The model of Gallego and Calvo-Zaragoza for grey images, trained on the grey scores of the ICDAR/GREC 2013 staff
+removal competition, at its authors' commit 010bf73 (model_weights_GR_256x256_s256_l3_f96_k5_se1_e200_b8_p25_esg.h5):
+its archive in Hathor's release models-1 and the archive's SHA-256.
+"""
+const STAFF_LINES_MODEL = (archive = "staff-lines-removal-gr.tar.gz",
+	sha256 = "7ca2820647015b47e7814d8b76da3589315454535a843cf54f0a7b7480649c91")
+
+"""The files of the staff-line removal's archive: its weights, its licence and the notice of their conversion."""
+const STAFF_LINES_FILES = ("weights.safetensors", "LICENSE", "NOTICE.md")
 
 """The side of the square windows the model reads a page in."""
 const STAFF_LINES_WINDOW = 256
@@ -17,17 +25,24 @@ const STAFF_LINES_WINDOW = 256
 """
 	download_staff_lines(; folder) -> String
 
-The path of the weights of Gallego and Calvo-Zaragoza's staff-line removal for grey images (4.6 MB), downloaded from
-their repository at the commit 010bf73 if they are not in `folder` already, and checked by their SHA-256.
+The path of the weights of Gallego and Calvo-Zaragoza's staff-line removal for grey images, downloaded from Hathor's
+release on GitHub (4.3 MB) if they are not in `folder` already, the archive checked by its SHA-256 and unpacked with
+the authors' licence and the notice of the weights' conversion.
 """
-function download_staff_lines(; folder::AbstractString = joinpath(models_folder(), "staff-lines-removal"))
-	path = joinpath(folder, STAFF_LINES_MODEL.file)
-	isfile(path) && bytes2hex(open(SHA.sha256, path)) == STAFF_LINES_MODEL.sha256 && return path
-	url = "https://raw.githubusercontent.com/ajgallego/staff-lines-removal/$(STAFF_LINES_MODEL.commit)/MODELS/$(STAFF_LINES_MODEL.file)"
+function download_staff_lines(; folder::AbstractString = joinpath(models_folder(), "staff-lines-removal-gr"))
+	path = joinpath(folder, "weights.safetensors")
+	all(file -> isfile(joinpath(folder, file)), STAFF_LINES_FILES) && return path
+	url = "https://github.com/Trumpingtons/Hathor.jl/releases/download/models-1/$(STAFF_LINES_MODEL.archive)"
 	bytes = take!(Downloads.download(url, IOBuffer(); headers = ["User-Agent" => "Hathor.jl (https://github.com/Trumpingtons/Hathor.jl)"]))
-	bytes2hex(SHA.sha256(bytes)) == STAFF_LINES_MODEL.sha256 || error("$(STAFF_LINES_MODEL.file) downloaded with a SHA-256 other than $(STAFF_LINES_MODEL.sha256).")
+	bytes2hex(SHA.sha256(bytes)) == STAFF_LINES_MODEL.sha256 || error("$(STAFF_LINES_MODEL.archive) downloaded with a SHA-256 other than $(STAFF_LINES_MODEL.sha256).")
 	mkpath(folder)
-	write(path, bytes)
+	mktempdir() do unpacking
+		Tar.extract(GzipDecompressorStream(IOBuffer(bytes)), unpacking)
+		for (root, _, files) in walkdir(unpacking), file in files
+			file in STAFF_LINES_FILES && cp(joinpath(root, file), joinpath(folder, file); force = true)
+		end
+	end
+	all(file -> isfile(joinpath(folder, file)), STAFF_LINES_FILES) || error("$(STAFF_LINES_MODEL.archive) lacks one of $(join(STAFF_LINES_FILES, ", ")).")
 	path
 end
 
@@ -47,19 +62,19 @@ end
 """
 	load_staff_lines(path = download_staff_lines()) -> StaffLineRemover
 
-The staff-line removal of Gallego and Calvo-Zaragoza from its Keras weights. The weights were made with Theano, whose
-convolutions turn their kernels round: each is turned round here, for Seshat's convolutions do not.
+The staff-line removal of Gallego and Calvo-Zaragoza from its weights, by their names in the authors' Keras file. The
+weights were made with Theano, whose convolutions turn their kernels round: each is turned round here, for Seshat's
+convolutions do not.
 """
 function load_staff_lines(path::AbstractString = download_staff_lines())
 	names = ["conv1", "conv2", "conv3", "conv4", "conv5", "conv6", "convolution2d_1"]
 	kernels, biases = Array{Float32, 4}[], Vector{Float32}[]
-	HDF5.h5open(path) do file
-		for name in names
-			# Theano's (outputs, inputs, height, width), read by HDF5.jl with its sides the other way round
-			kernel = read(file[name][name * "_W"])
-			push!(kernels, kernel[end:-1:1, end:-1:1, :, :])
-			push!(biases, read(file[name][name * "_b"]))
-		end
+	tensors = Seshat.read_safetensors(read(path), path)[2]
+	for name in names
+		# Theano's (outputs, inputs, height, width), read with its sides the other way round
+		kernel = torch_array(tensors, "$(name)/$(name)_W")
+		push!(kernels, kernel[end:-1:1, end:-1:1, :, :])
+		push!(biases, torch_array(tensors, "$(name)/$(name)_b"))
 	end
 	StaffLineRemover(kernels, biases)
 end
