@@ -11,7 +11,7 @@ using Seshat
 using Seshat: TrainingLine, PendingImage, line_image, read_lines
 using CodecZlib, Downloads, Random, Tar
 import EzXML, MIDI
-import JSON, LinearAlgebra, NNlib, SHA, SpecialFunctions, XML2_jll
+import HDF5, JSON, LinearAlgebra, NNlib, SHA, SpecialFunctions, XML2_jll
 using Statistics: mean, median, std
 
 export Stave, PRIMUS_ADDRESS, download_primus, primus_staves, stave_text, split_staves, training_lines, stave_model
@@ -19,6 +19,7 @@ export semantic_tokens, train_stave_model, stave_error_rates
 export SMTModel, SMT_MODELS, download_smt, load_smt, read_score, read_lead_sheet
 export YOLODetector, YOLOBox, load_yolo, detect_regions
 export TranscodaModel, TRANSCODA_MODELS, download_transcoda, load_transcoda
+export ZeusModel, ZEUS_MODELS, download_zeus, load_zeus, read_system, lmx_music_xml
 export ONNXNetwork, download_music_xml_schema, validate_music_xml, music_xml_timeline, music_xml_midi, music_xml_kern
 export MEI_EVENTS, mei_timeline, download_mei_schema, validate_mei
 export HOMR_MODELS, download_homr, HomrTransformer, HomrSymbol, load_homr_transformer, read_stave
@@ -48,6 +49,8 @@ include("geometry.jl")
 # Ultralytics YOLO, ported: AGPL-3.0 (src/yolo.jl)
 include("yolo.jl")
 include("lead_sheet.jl")
+include("zeus.jl")
+include("lmx.jl")
 
 # Transcoda, ported: AGPL-3.0 (src/transcoda/transcoda.jl)
 include("transcoda/transcoda.jl")

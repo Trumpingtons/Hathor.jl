@@ -337,4 +337,19 @@ const KERN_TEST_SCORE = """<?xml version="1.0" encoding="UTF-8"?>
 		# the scores of the tokens 0 and 1 (the second written twice), 2 divided by 1.1 and -2 multiplied by it
 		@test Hathor.penalise!(Float32[2, -2, 1, 0.5], [0, 1, 1], 1.1f0) ≈ Float32[1.818182, -2.2, 1, 0.5]
 	end
+
+	@testset "Zeus's parts and its LMX in MusicXML: a resampling by the widened triangle, TensorFlow's padding, alterations from the key and from a natural, divisions, and rests of whole bars with and without a time signature" begin
+		# 4 values into 2: the triangle widened to 2, centred at 1 and at 3; weights 0.75, 0.75, 0.25 of 1.75
+		@test Hathor.zeus_resampling(4, 2) ≈ Float32[3/7 3/7 1/7 0; 0 1/7 3/7 3/7]
+		@test (Hathor.zeus_padding(5, 2), Hathor.zeus_padding(4, 2), Hathor.zeus_padding(4, 1)) == ((1, 1), (0, 1), (1, 1))
+		texts(d, path) = [Hathor.EzXML.nodecontent(n) for n in findall(path, Hathor.EzXML.root(d))]
+		# G major in 3/4: F sharp from the key, F natural, the natural carried to the next F; a dotted quaver and a
+		# semiquaver make the divisions 4; the next bar a rest of 3 crotchets
+		d = lmx_music_xml("measure key:fifths:1 time beats:3 beat-type:4 clef:G2 F4 quarter F4 quarter natural F4 eighth dot C5 16th measure rest rest:measure")
+		@test (texts(d, "//divisions"), texts(d, "//note/duration"), texts(d, "//note/pitch/alter"), length(findall("//note/pitch", Hathor.EzXML.root(d)))) ==
+			(["4"], ["4", "4", "3", "1", "12"], ["1"], 4)
+		# no time signature: the rest of the whole bar as long as the backup after it, a minim
+		d = lmx_music_xml("measure clef:G2 rest rest:measure backup half C4 voice:2 half")
+		@test (texts(d, "//divisions"), texts(d, "//duration")) == (["1"], ["2", "2", "2"])
+	end
 end
