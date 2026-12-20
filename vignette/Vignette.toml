@@ -15,5 +15,5 @@ version = "0.1.3"
 # The Companion: what a page of music holds and how a machine reads it, for a reader who has never studied music
 [[documents]]
 description = "What a page of music holds, for a reader who has never studied music: pitch, duration, what sounds together, the marks around the notes, what the page leaves out, a thousand years of notations, handwriting, how a machine reads a score, and the formats music is written in, illustrated with examples engraved by Verovio and with pages of manuscripts and prints from the 10th to the 19th century"
-source = "Hathor.tex"
+source = "Hathor_comp.tex"
 title = "Hathor's Sistrum: A Companion to Reading Music by Computer"
