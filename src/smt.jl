@@ -22,7 +22,8 @@
 
 """
 A model of the SMT family: where its files come from, pinned to a commit, and how its images are prepared: reduced by
-`reduce_ratio`, or scaled to a `height` of pixels (0: read at their size).
+`reduce_ratio`, or scaled to a `height` of pixels (0: read at their size), or stretched to at least `least_height`
+pixels high, their width kept (0: not stretched).
 """
 struct SMTSource
 	repository::String
@@ -30,10 +31,14 @@ struct SMTSource
 	files::Vector{Pair{String, String}}
 	reduce_ratio::Float64
 	height::Int
+	least_height::Int
 end
 
 """
-The models of the SMT family Hathor reads, by name. `:smt_fp_grandstaff`, SMT++ trained on FP-GrandStaff (pages of
+The models of the SMT family Hathor reads, by name. `:smt_grandstaff`, the first SMT, which reads one system of piano
+music, trained on GrandStaff (systems engraved by Verovio), at the commit 2eb5a45 of `huggingface.co/antoniorv6/smt-grandstaff`,
+MIT License; its systems are stretched to at least 256 pixels high and narrowed to at most 3056 wide, as its authors'
+`prepare_data` prepares them in training and in their tests. `:smt_fp_grandstaff`, SMT++ trained on FP-GrandStaff (pages of
 piano music engraved by Verovio), at the commit 6f8d5c0 of `huggingface.co/PRAIG/smt-fp-grandstaff`, MIT License; its
 pages are read at their size (the `reduce_ratio` of 1.0 of its fine-tuning). `:jazzmus`, Jazzmus, which reads one stave
 of a handwritten jazz lead sheet, its melody in `**kern` and its chords in `**mxhm`, at the commit b38466e of
@@ -42,13 +47,16 @@ its authors' `predict.py` scales them, and its files include the YOLO11 detector
 (`yolo_staff_detector.pt`, read by [`load_yolo`](@ref)).
 """
 const SMT_MODELS = Dict(
+	:smt_grandstaff => SMTSource("antoniorv6/smt-grandstaff", "2eb5a45c29d63bdf063cd0427175f57675e7da9e",
+		["config.json" => "de430bd1c38063fd002b93eab623fc467527d5f1167bb4ded067637dbe32d961",
+		 "model.safetensors" => "495b5831c5a92fc75b6bf607cbe65d8a8432508177e0f76055da750d132c7be0"], 1.0, 0, 256),
 	:smt_fp_grandstaff => SMTSource("PRAIG/smt-fp-grandstaff", "6f8d5c093d218a71117ef51492efc2952adcc217",
 		["config.json" => "5327ddb41605a81d95a974a54d3f8c0f748d30f1b10cfba3afbd292ebc7b36da",
-		 "model.safetensors" => "3b72668235c0519e2258739c736dd97d9e0d4226dbd628eec7891085a3f4c7e2"], 1.0, 0),
+		 "model.safetensors" => "3b72668235c0519e2258739c736dd97d9e0d4226dbd628eec7891085a3f4c7e2"], 1.0, 0, 0),
 	:jazzmus => SMTSource("JuanCarlosMartinezSevilla/jazzmus-model", "b38466e738548cf4d3826a0426d709a711533618",
 		["config.json" => "935aee22d3326bd84dfc67d3f76d13d4ef34d04755e04d6efdd7d531f416d320",
 		 "model.safetensors" => "34588e1c6459517fdda3df24d06b3d9915fdd432d97e6ae4a01aac66097d8f3c",
-		 "yolo_staff_detector.pt" => "1412dc2fa9507e4b36e3dd99b8c33bc61662cbab3f1ce2eb63430c284a672201"], 1.0, 128),
+		 "yolo_staff_detector.pt" => "1412dc2fa9507e4b36e3dd99b8c33bc61662cbab3f1ce2eb63430c284a672201"], 1.0, 128, 0),
 )
 
 """
@@ -140,7 +148,8 @@ A model of the SMT family, read by [`load_smt`](@ref): the ConvNeXt that encodes
 its tokens, with its vocabulary (`vocabulary[id + 1]` is the token `id`) and the limits it was built with: images of at
 most `max_height` by `max_width` pixels, read into at most `max_length` tokens. `scaled_attention` and `output_relu`
 tell the code of SMT++ from that of the first SMT (Jazzmus's); `height` is the height its images are scaled to (0: read
-at their size); `text` turns the tokens joined into the text of the score.
+at their size), and `least_height` the height they are stretched to if lower (0: not stretched); `text` turns the
+tokens joined into the text of the score.
 """
 struct SMTModel
 	stem::Matrix{Float32}          # (64, 16): the 4 by 4 patches, by column then row, to 64 channels
@@ -160,6 +169,7 @@ struct SMTModel
 	max_length::Int
 	reduce_ratio::Float64
 	height::Int
+	least_height::Int
 	scaled_attention::Bool
 	output_relu::Bool
 	text::Vector{Pair{String, String}}
@@ -171,16 +181,18 @@ Base.show(io::IO, model::SMTModel) =
 
 """
 	load_smt(name::Symbol = :smt_fp_grandstaff) -> SMTModel
-	load_smt(folder::AbstractString; reduce_ratio = 1.0, height = 0) -> SMTModel
+	load_smt(folder::AbstractString; reduce_ratio = 1.0, height = 0, least_height = 0) -> SMTModel
 
 A model of the SMT family: by its name in [`SMT_MODELS`](@ref), downloaded the first time ([`download_smt`](@ref)), or
 from a folder holding its `config.json` and `model.safetensors`, as the authors publish them, in the code of SMT++ or
 in that of the first SMT, which Jazzmus keeps (told apart by the name of the output layer, `decoder.out_layer`).
 """
 load_smt(name::Symbol = :smt_fp_grandstaff) =
-	load_smt(download_smt(name); reduce_ratio = SMT_MODELS[name].reduce_ratio, height = SMT_MODELS[name].height, name = String(name))
+	load_smt(download_smt(name); reduce_ratio = SMT_MODELS[name].reduce_ratio, height = SMT_MODELS[name].height,
+		least_height = SMT_MODELS[name].least_height, name = String(name))
 
-function load_smt(folder::AbstractString; reduce_ratio::Real = 1.0, height::Integer = 0, name::AbstractString = basename(rstrip(folder, '/')))
+function load_smt(folder::AbstractString; reduce_ratio::Real = 1.0, height::Integer = 0, least_height::Integer = 0,
+		name::AbstractString = basename(rstrip(folder, '/')))
 	config = JSON.parsefile(joinpath(folder, "config.json"))
 	_, tensors = read_safetensors(read(joinpath(folder, "model.safetensors")), joinpath(folder, "model.safetensors"))
 	get(config, "in_channels", 1) == 1 || error("Hathor reads SMT models of one channel, grey images.")
@@ -259,9 +271,10 @@ function load_smt(folder::AbstractString; reduce_ratio::Real = 1.0, height::Inte
 	else
 		linear("decoder.vocab_projection", vocabulary_size, d)
 	end
-	# how the tokens joined become the text of the score: SMT++'s `<b>`, `<s>` and `<t>`, or the `untokenize` of
-	# Jazzmus's tokenizer, which also drops the marks of a chord's root and of its extensions
-	text = first_code ? ["<t>" => "\t", "<n>" => "\n", "<s>" => " ", "<chord-pitch>" => "", "<chord-extension>" => ""] :
+	# how the tokens joined become the text of the score: the `<b>`, `<s>` and `<t>` of SMT++ and of the first SMT
+	# trained on GrandStaff, or the `untokenize` of Jazzmus's tokenizer, which also drops the marks of a chord's root and
+	# of its extensions
+	text = haskey(config["w2i"], "<n>") ? ["<t>" => "\t", "<n>" => "\n", "<s>" => " ", "<chord-pitch>" => "", "<chord-extension>" => ""] :
 		["<b>" => "\n", "<s>" => " ", "<t>" => "\t"]
 	vocabulary = Vector{String}(undef, vocabulary_size)
 	for (id, token) in config["i2w"]
@@ -269,7 +282,7 @@ function load_smt(folder::AbstractString; reduce_ratio::Real = 1.0, height::Inte
 	end
 	SMTModel(stem, stem_bias, stem_norm, stages, embedding, layers, projection, projection_bias, vocabulary,
 		Int(config["w2i"]["<bos>"]), Int(config["w2i"]["<eos>"]), Int(config["num_attn_heads"]),
-		Int(config["maxh"]), Int(config["maxw"]), Int(config["maxlen"]), Float64(reduce_ratio), Int(height),
+		Int(config["maxh"]), Int(config["maxw"]), Int(config["maxlen"]), Float64(reduce_ratio), Int(height), Int(least_height),
 		!first_code, first_code, text, String(name))
 end
 
@@ -284,17 +297,28 @@ prepares it. `image` is a path or Seshat's (bands, width, height) bytes, as `rea
 `height` (Jazzmus) has the grey image scaled to that height, its width in proportion, rounded up, and at most
 `max_width`, by bilinear interpolation with its pixels placed as OpenCV's `resize` places them, as its authors'
 `preprocess_staff` scales a stave ([`smt_scaled`](@ref)); the values are kept as fractions, not rounded to bytes. A
-model whose images were reduced in training (a `reduce_ratio` other than 1) is not yet read: their reduction is
+model with a `least_height` (the first SMT trained on GrandStaff) has an image lower than that stretched to it, and
+one wider than its `max_width` narrowed to it, the other side kept, then reduced by its `reduce_ratio` (0.85 for
+the authors' model of Camera GrandStaff), each side rounded up, as its authors' `prepare_data` resizes a system, in one resize by the same
+bilinear interpolation. A model whose images were reduced in training (a `reduce_ratio` other than 1) is not yet read: their reduction is
 OpenCV's.
 """
 smt_image(model::SMTModel, path::AbstractString) = smt_image(model, read_image(path))
 
 function smt_image(model::SMTModel, image::AbstractArray{UInt8, 3})
-	model.reduce_ratio == 1 || error("$(model.name) reads images reduced by $(model.reduce_ratio) with OpenCV's resize, which Hathor does not have yet.")
+	model.reduce_ratio == 1 || model.least_height > 0 ||
+		error("$(model.name) reads images reduced by $(model.reduce_ratio) with OpenCV's resize, which Hathor does not have yet.")
 	bands, width, height = size(image)
 	bands in (1, 3, 4) || error("An image of $(bands) bands; Hathor reads grey, RGB and RGBA images.")
 	grey = Float32.(Seshat.grey(Array(image))) ./ 255f0
 	model.height > 0 && return smt_scaled(grey, min(ceil(Int, width * model.height / height), model.max_width), model.height)
+	if model.least_height > 0
+		# as `prepare_data`: at most `max_width` wide and at least `least_height` high, then reduced by `reduce_ratio`,
+		# each side rounded up, in one resize; its `maxh`, the least height, is no limit, as in its authors' tests
+		w = ceil(Int, min(width, model.max_width) * model.reduce_ratio)
+		h = ceil(Int, max(height, model.least_height) * model.reduce_ratio)
+		return (w, h) == (width, height) ? grey : smt_scaled(grey, w, h)
+	end
 	height <= model.max_height && width <= model.max_width ||
 		error("An image of $(width) by $(height) pixels; $(model.name) reads images of at most $(model.max_width) by $(model.max_height).")
 	grey

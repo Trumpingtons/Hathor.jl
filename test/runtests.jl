@@ -290,6 +290,17 @@ const KERN_TEST_SCORE = """<?xml version="1.0" encoding="UTF-8"?>
 		@test (detector.names, detector.size, summary.(boxes), summary.(fewer)) ==
 			(["staff", "text"], 64, [("staff", 0.880797, 0, 0, 96, 64), ("staff", 0.880797, 32, 0, 128, 64)], [("staff", 0.880797, 0, 0, 96, 64)])
 	end
+	@testset "The first SMT's systems: stretched to 256 pixels high if lower and narrowed to 3056 wide if wider, the other side kept, and read at their size otherwise" begin
+		empty = Hathor.SMTNorm(Float32[], Float32[], 0f0)
+		none = Matrix{Float32}(undef, 0, 0)
+		model = Hathor.SMTModel(none, Float32[], empty, Hathor.ConvNeXtStage[], none, Hathor.SMTDecoderLayer[], none, Float32[],
+			String[], 1, 2, 4, 256, 3056, 1281, 1.0, 0, 256, false, true, Pair{String, String}[], "systems")
+		# grey 51 is 51 / 255 = 0.2 wherever the image is stretched
+		low = Hathor.smt_image(model, fill(UInt8(51), 1, 600, 128))
+		wide = Hathor.smt_image(model, fill(UInt8(51), 1, 4000, 300))
+		@test (size(low), extrema(low), size(wide), size(Hathor.smt_image(model, fill(UInt8(51), 1, 600, 300)))) ==
+			((600, 256), (0.2f0, 0.2f0), (3056, 300), (600, 300))
+	end
 	@testset "Transcoda's parts: a page scaled to 1050 pixels wide and padded or cut to 1485 high, a block of the ConvNeXt V2 with its global response normalisation, the rotary positions and the repetition penalty" begin
 		norm = Hathor.SMTNorm(Float32[1, 1], Float32[0, 0], 1f-6)
 		empty = Hathor.SMTNorm(Float32[], Float32[], 0f0)
