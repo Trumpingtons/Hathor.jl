@@ -352,4 +352,22 @@ const KERN_TEST_SCORE = """<?xml version="1.0" encoding="UTF-8"?>
 		d = lmx_music_xml("measure clef:G2 rest rest:measure backup half C4 voice:2 half")
 		@test (texts(d, "//divisions"), texts(d, "//duration")) == (["1"], ["2", "2", "2"])
 	end
+
+	@testset "The Ricordi classifiers' parts: PyTorch's max pooling with its size rounded up, a grey PNG of 16 bits read as Pillow reads it, a blob of one grey normalised, and the confidence of two probabilities" begin
+		# 6 by 6, x[i, j] = i + 6(j - 1), by windows of 3 at stride 2: rounded down, the windows from 1 and 3; rounded up,
+		# also the window from 5, half in the padding, whose largest is 6 along each side
+		x = reshape(Float32.(1:36), 6, 6, 1, 1)
+		@test (vec(Hathor.torch_maxpool(x, 3, 2, 0)), vec(Hathor.torch_maxpool(x, 3, 2, 0; ceil_mode = true))) ==
+			(Float32[15, 17, 27, 29], Float32[15, 17, 18, 27, 29, 30, 33, 35, 36])
+		# values 0, 200, 255, 256 and 65535 of 16 bits: Pillow keeps the first three and makes the others 255
+		path = joinpath(mktempdir(), "blob.png")
+		Seshat.FileIO.save(path, reshape(Seshat.ColorTypes.Gray.(reinterpret.(Seshat.FixedPointNumbers.N0f16, UInt16[0, 200, 255, 256, 65535])), 1, 5))
+		@test vec(Hathor.ricordi_bytes(path)) == UInt8[0, 200, 255, 255, 255]
+		# a blob all of grey 100 stays 100 when scaled, blurred and contrasted: (100 / 255 - 0.485) / 0.229, and so on
+		@test round.(Hathor.ricordi_image(fill(0x64, 1, 7, 5))[1, 1, :, 1]; digits = 4) == Float32[-0.4054, -0.285, -0.0615]
+		# outputs 0 and log 3: probabilities 1/4 and 3/4, whose entropy is 0.811278 of log 2
+		model = RicordiClassifier(_ -> Float32[0, log(3)], RICORDI_CLASSES[:binary], :binary, :test)
+		class, p, confidence = classify_blob(model, fill(0x64, 1, 7, 5))
+		@test (class, round.(p; digits = 6), round(confidence; digits = 6)) == ("relevant", Float32[0.25, 0.75], 0.188722f0)
+	end
 end

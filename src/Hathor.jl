@@ -20,6 +20,8 @@ export SMTModel, SMT_MODELS, download_smt, load_smt, read_score, read_lead_sheet
 export YOLODetector, YOLOBox, load_yolo, detect_regions
 export TranscodaModel, TRANSCODA_MODELS, download_transcoda, load_transcoda
 export ZeusModel, ZEUS_MODELS, download_zeus, load_zeus, read_system, lmx_music_xml
+export TorchvisionResNet, TorchvisionDenseNet, TorchvisionGoogLeNet
+export RicordiClassifier, RICORDI_MODELS, RICORDI_CLASSES, download_ricordi, load_ricordi, classify_blob
 export ONNXNetwork, download_music_xml_schema, validate_music_xml, music_xml_timeline, music_xml_midi, music_xml_kern
 export MEI_EVENTS, mei_timeline, download_mei_schema, validate_mei
 export HOMR_MODELS, download_homr, HomrTransformer, HomrSymbol, load_homr_transformer, read_stave
@@ -51,6 +53,8 @@ include("yolo.jl")
 include("lead_sheet.jl")
 include("zeus.jl")
 include("lmx.jl")
+include("torchvision.jl")
+include("ricordi.jl")
 
 # Transcoda, ported: AGPL-3.0 (src/transcoda/transcoda.jl)
 include("transcoda/transcoda.jl")
