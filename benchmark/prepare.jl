@@ -1,7 +1,8 @@
 # Builds the data folder of Hathor's benchmark once (data_folder() of sources.jl): every set fetched from where it is
 # published, each file checked by its checksum, and pages.tsv, the index of the pages: their set, source, name, image
-# and references, `**kern` (made from the MusicXML by Hathor where the source gives only MusicXML) and MusicXML. A file
-# already there and right is not fetched again.
+# and references, `**kern` (made from the MusicXML by Hathor where the source gives only MusicXML) and MusicXML; the
+# pages of set (a) have their LilyPond source and MIDI file beside them, and no `**kern` yet, as Hathor does not read
+# LilyPond. A file already there and right is not fetched again.
 
 include("sources.jl")
 
@@ -107,6 +108,46 @@ end
 """A page of the index: its set, source, name, and the paths of its image and references, from the data folder."""
 const Page = NamedTuple{(:set, :source, :page, :image, :kern, :musicxml, :licence), NTuple{7, String}}
 
+# --- (a) clean pages engraved by computer ----------------------------------------------------------------------
+
+"""The file `name` of a ZIP archive's bytes, by its name without folders."""
+function zip_member(bytes::Vector{UInt8}, name::AbstractString, source::AbstractString)
+	files = Hathor.zip_files(bytes, source)
+	found = [k for k in keys(files) if basename(k) == name]
+	length(found) == 1 || error("$(source) holds $(length(found)) files named $(name).")
+	files[only(found)]
+end
+
+function prepare_engraved!(pages::Vector{Page}, folder::AbstractString)
+	for piece in ENGRAVED.pieces
+		base = joinpath("engraved", piece.name)
+		address(file) = "$(ENGRAVED.site)/$(piece.folder)/$(file)"
+		files = Dict{Symbol, String}()
+		for kind in (:pdf, :source, :midi)
+			(file, sha) = getfield(piece, kind)
+			files[kind] = fetched!(joinpath(folder, base, file), address(file), sha)
+		end
+		pdf = files[:pdf]
+		if endswith(pdf, ".zip")
+			pdf = joinpath(folder, base, piece.page_pdf)
+			isfile(pdf) || write(pdf, zip_member(read(files[:pdf]), piece.page_pdf, files[:pdf]))
+		end
+		if endswith(files[:source], ".zip")  # the source's files, in a folder of their own
+			for (name, bytes) in Hathor.zip_files(read(files[:source]), files[:source])
+				path = joinpath(folder, base, "source", name)
+				mkpath(dirname(path))
+				write(path, bytes)
+			end
+		end
+		image = joinpath(base, "page.png")
+		if !isfile(joinpath(folder, image))
+			stem = joinpath(folder, base, "page")
+			run(`$(Poppler_jll.pdftoppm()) -f $(piece.page) -l $(piece.page) -r 300 -gray -png -singlefile $(pdf) $(stem)`)
+		end
+		push!(pages, (set = "a", source = "Mutopia", page = piece.name, image, kern = "", musicxml = "", licence = piece.licence))
+	end
+end
+
 # --- (b) photographs of printed scores ----------------------------------------------------------------------------
 
 function prepare_photographs!(pages::Vector{Page}, folder::AbstractString)
@@ -209,7 +250,7 @@ The `**kern` of each MusicXML reference of `pages` whose source gives none (all 
 `**kern` is what Jazzmus learnt to write), by Hathor's `music_xml_kern`, written each time anew.
 """
 function convert_references!(pages::Vector{Page}, folder::AbstractString)
-	for (musicxml, kern) in unique([(p.musicxml, p.kern) for p in pages if p.source != "JAZZMUS"])
+	for (musicxml, kern) in unique([(p.musicxml, p.kern) for p in pages if p.source != "JAZZMUS" && !isempty(p.musicxml)])
 		write(joinpath(folder, kern), music_xml_kern(joinpath(folder, musicxml)))
 	end
 end
@@ -218,6 +259,8 @@ function prepare()
 	folder = data_folder()
 	mkpath(folder)
 	pages = Page[]
+	println("(a) Mutopia: a page of each of $(length(ENGRAVED.pieces)) famous pieces")
+	prepare_engraved!(pages, folder)
 	println("(b) homr-photo-pages: 40 photographs of 8 printed pages")
 	prepare_photographs!(pages, folder)
 	println("(c) JAZZMUS: 32 handwritten lead sheets")

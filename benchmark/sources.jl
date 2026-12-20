@@ -1,10 +1,11 @@
 # The fixed test sets of Hathor's benchmark, each pinned to a commit or a checksum, so that what is measured never
-# changes: photographs of printed scores (set b) and photographs of manuscripts, by composers and copyists (set c).
+# changes: clean pages engraved by computer (set a), photographs of printed scores (set b) and photographs of
+# manuscripts, by composers and copyists (set c).
 # Shared by prepare.jl, which builds the data folder once, and the scripts that measure. Every
 # page is one that none of the models compared was trained on: a test split, or photographs made for testing only.
 # Nothing of the sets is redistributed here: prepare.jl fetches each from where it is published.
 
-using Hathor, JSON, SHA, Downloads, DuckDB
+using Hathor, JSON, SHA, Downloads, DuckDB, Poppler_jll
 
 const USER_AGENT = "Hathor.jl benchmark (https://github.com/Trumpingtons/Hathor.jl)"
 
@@ -13,6 +14,62 @@ The folder of the prepared sets: `HATHOR_BENCHMARK_DATA`, or `benchmark` in Hath
 beside its models, outside any folder a cloud drive keeps in step (the sets are about a thousand files).
 """
 data_folder() = get(ENV, "HATHOR_BENCHMARK_DATA", joinpath(dirname(Hathor.models_folder()), "benchmark"))
+
+# --- (a) clean pages engraved by computer ----------------------------------------------------------------------
+
+"""
+Famous pieces anyone can check by ear, each a page of the score the Mutopia Project (mutopiaproject.org) engraved with
+LilyPond from its source, which is published beside it with a MIDI file of the same notes; a set to be enlarged with
+time. `pdf` is the file as published (an A4 PDF, or a ZIP of PDFs holding `page_pdf`), `page` the page tested, `source`
+the LilyPond source (a file, or a ZIP of files), `midi` the MIDI file or a ZIP of them; each with its SHA-256.
+"""
+const ENGRAVED = (
+	site = "https://www.mutopiaproject.org/ftp",
+	pieces = [
+		(name = "KV331_3_RondoAllaTurca", title = "Mozart, Rondo alla turca, from the Sonata K. 331", scoring = "piano", folder = "MozartWA/KV331/KV331_3_RondoAllaTurca",
+			pdf = "KV331_3_RondoAllaTurca-a4.pdf" => "605b2f3f18f50f202fb80efadada57548757b19fc7d9529ef9cd55a591a16259", page_pdf = "KV331_3_RondoAllaTurca-a4.pdf", page = 1,
+			source = "KV331_3_RondoAllaTurca-lys.zip" => "ac2eba084c584b5e820e8a4554efdf630fa63e661b61ad064a85c041ce92fb24", midi = "KV331_3_RondoAllaTurca.mid" => "c14299cbdd34c8b2081da84dc06519ef8a52a0d589ee53c758d28b8e3d727d1c", licence = "Public Domain"),
+		(name = "fur_Elise_WoO59", title = "Beethoven, Für Elise, WoO 59", scoring = "piano", folder = "BeethovenLv/WoO59/fur_Elise_WoO59",
+			pdf = "fur_Elise_WoO59-a4.pdf" => "0641395b4e97811bb89751352719bb9994cacd4f13da7b9429fe65716dfdc328", page_pdf = "fur_Elise_WoO59-a4.pdf", page = 1,
+			source = "fur_Elise_WoO59.ly" => "828a7bd1b42e441fe1b0eb0389ba46f1502dab28bbe488389e635fb446ba7a67", midi = "fur_Elise_WoO59.mid" => "1c12c21c7bbf4cf163896732672648a69d497636059837abd153c71abe50215a", licence = "Public Domain"),
+		(name = "chopin_nocturne_op9_n2", title = "Chopin, Nocturne op. 9 no. 2", scoring = "piano", folder = "ChopinFF/O9/chopin_nocturne_op9_n2",
+			pdf = "chopin_nocturne_op9_n2-a4.pdf" => "049a434aa4c5b5c7b837001cbc02245c220c429fed27728df98b0860c05f6438", page_pdf = "chopin_nocturne_op9_n2-a4.pdf", page = 1,
+			source = "chopin_nocturne_op9_n2.ly" => "f35863a752f5b2805cd50272909b06bb8b1b1a8412d2b549fd13969a4481ab65", midi = "chopin_nocturne_op9_n2.mid" => "e202d3941ce5f26397f57f59f0e2e4e3ad9e19061fa3c4dc596c5ee6a6a2548e", licence = "CC BY-SA 3.0"),
+		(name = "debussy_Ste_Bergamesq_Clair", title = "Debussy, Clair de lune, from the Suite bergamasque", scoring = "piano", folder = "DebussyC/L75/debussy_Ste_Bergamesq_Clair",
+			pdf = "debussy_Ste_Bergamesq_Clair-a4.pdf" => "6f8ab460228af0f86663c9eba64e508e1af408bb635dcd593a037241d19b6cc3", page_pdf = "debussy_Ste_Bergamesq_Clair-a4.pdf", page = 1,
+			source = "debussy_Ste_Bergamesq_Clair.ly" => "c1c58f806a8939fc5a157707ea479403abb9655a4820b25bb6b98e39fd781e7a", midi = "debussy_Ste_Bergamesq_Clair.mid" => "4eee9a1546ffde1ff74cb9824ba0e57cbc821185a15185bfea9faed97820bf8c", licence = "Public Domain"),
+		(name = "bwv1007", title = "Bach, Cello Suite no. 1, Prélude, BWV 1007", scoring = "cello solo", folder = "BachJS/BWV1007/bwv1007",
+			pdf = "bwv1007-a4-pdfs.zip" => "97b91d9f4d0db9c4cb7be62d853183e389c44f351991da8c62b73c7a769dccaa", page_pdf = "bwv1007-a4.pdf", page = 1,
+			source = "bwv1007-lys.zip" => "b3497b85f8351fb8812577c7faf49c157ef37876eadc71d76214f92ef10ccf6e", midi = "bwv1007-mids.zip" => "57fccefc88f315d90e479ce400a6647fc86fbc2b5cbda64f5f29e6c58ea143ce", licence = "Public Domain"),
+		(name = "bach-air", title = "Bach, Air, from the Orchestral Suite no. 3, BWV 1068", scoring = "strings", folder = "BachJS/BWV1068/bach-air",
+			pdf = "bach-air-a4-pdfs.zip" => "3e5ed71e99e8f4a18054e51d95d4d2b90ee4cb842e867da75d4502c7d75d2628", page_pdf = "bach-air-score-a4.pdf", page = 1,
+			source = "bach-air-lys.zip" => "e54bfbf7c15cc1e101b3d4359ac8da2af728c7b38323fb083f93b0e3cb299388", midi = "bach-air-mids.zip" => "af2a0b1c1649cf212f7d358d48f0a591a48c4ac907aaa26773c422d039860bf2", licence = "CC BY-SA 3.0"),
+		(name = "eine-kleine-nachtmusik-mvt1", title = "Mozart, Eine kleine Nachtmusik, K. 525, first movement", scoring = "strings", folder = "MozartWA/KV525/eine-kleine-nachtmusik-mvt1",
+			pdf = "eine-kleine-nachtmusik-mvt1-a4-pdfs.zip" => "70c9855d070abf8cf5b99f02ff0ec155284772e01c9cc97fb373f07ce41427d9", page_pdf = "eine-kleine-nachtmusik-mvt1-a4.pdf", page = 1,
+			source = "eine-kleine-nachtmusik-mvt1-lys.zip" => "08ddcef196c3b7e28e3cd3fbca3df980c3bcb373b47d41fb69571faaa98d76dd", midi = "eine-kleine-nachtmusik-mvt1.mid" => "f8b6dc991df6e90e2e2e11d561ab2cf8fec47beda747c69984c3fef4b539506b", licence = "Public Domain"),
+		(name = "op76-n3", title = "Haydn, String Quartet op. 76 no. 3, Emperor, Poco adagio cantabile", scoring = "string quartet", folder = "HaydnFJ/O76/op76-n3",
+			pdf = "op76-n3-a4-pdfs.zip" => "1d20b499e4a3ffd89f4111638febace9b04a6a23bc088fbcbb6b14e5ae2a0709", page_pdf = "score-a4.pdf", page = 7,
+			source = "op76-n3-lys.zip" => "9cfc24290db4e822e324df4a0d39a3e71d95dfdef2afc3ff1cf59e91cbd1d684", midi = "op76-n3-mids.zip" => "ebd11b1e4573d91abcabc458284b683799c2e8d3619f81d7b19ad9abff988dca", licence = "Public Domain"),
+		(name = "forelle", title = "Schubert, Die Forelle, D 550", scoring = "voice and piano", folder = "SchubertF/D550/forelle",
+			pdf = "forelle-a4.pdf" => "861ca3eb8a4fb5283a54376738a3ba68fb42b6a1e65c00c727aae972d7f36249", page_pdf = "forelle-a4.pdf", page = 1,
+			source = "forelle-lys.zip" => "5a32e00b10fba47d4e48e359439ae758991246deb21ae2a867f7a728f06b5bb2", midi = "forelle.mid" => "3b6726f0ff6beaef51288a6a45f091f12a410adca6bc60e100de5ef62958e124", licence = "Public Domain"),
+		(name = "Erlkoenig", title = "Schubert, Erlkönig, D 328", scoring = "voice and piano", folder = "SchubertF/D328/Erlkoenig",
+			pdf = "Erlkoenig-a4.pdf" => "dfd76c0ddb804d0587048c61e4edec8dcd7a75b6e39e27420087ed510d89046b", page_pdf = "Erlkoenig-a4.pdf", page = 1,
+			source = "Erlkoenig.ly" => "1d1c7f58333446c7fcf9a2fd9d9a7f1ae794ca805990253d0933d2bb0b4f50af", midi = "Erlkoenig.mid" => "e433eca07d4d1ca85622bfc0fafeb6f74ac84710f1eebe57a1e1199876fc6603", licence = "Public Domain"),
+		(name = "magicflute-14-aria", title = "Mozart, Die Zauberflöte, No. 14, Der Hölle Rache", scoring = "opera, full score", folder = "MozartWA/KV620/magicflute-14-aria",
+			pdf = "magicflute-14-aria-a4-pdfs.zip" => "423f1c1d4bbab27cff6296c614e14147bb866b9fa6977244a24784e1eeb29eea", page_pdf = "MF14-ArieScore-a4.pdf", page = 1,
+			source = "magicflute-14-aria-lys.zip" => "15139b664af4f14fdcad3b4a39fd21752ea519b9949bf562787fa2d8068f2347", midi = "magicflute-14-aria-mids.zip" => "f27fc1dc545f7862f5cb03907a661c9faea585d327856c3e915053f84cba1ae9", licence = "Public Domain"),
+		(name = "Traviata_02", title = "Verdi, La traviata, No. 2, Brindisi (Libiamo)", scoring = "opera, vocal score", folder = "VerdiG/Traviata_02",
+			pdf = "Traviata_02-a4.pdf" => "cfc4a9bce66801b84d72ac2c02ca4eb2a9cc158f8d0ebb1a519e117e6e7a289a", page_pdf = "Traviata_02-a4.pdf", page = 1,
+			source = "Traviata_02.ly" => "e53bd3d383a5379d37c41387051cc7f50b89f0050ff8a8cf25cf6b1f4b5993f4", midi = "Traviata_02.mid" => "b6d7d5243e9543e7d43cfb427ed7f2fb567165b7d4037734295cf44cb12bc4b2", licence = "Public Domain"),
+		(name = "hallelujah", title = "Handel, Messiah, Hallelujah, HWV 56", scoring = "choir and piano", folder = "HandelGF/hallelujah",
+			pdf = "hallelujah-a4-pdfs.zip" => "2513be7ba654e7f9df532621cd710d6e7b23cc20395ee9ac97f412652018aad1", page_pdf = "chorale-score-a4.pdf", page = 1,
+			source = "hallelujah-lys.zip" => "bece0f8dc876fbddd006d177a66f243b7813d4074bed9f276b03d10b665730ab", midi = "hallelujah-mids.zip" => "74bf4f72e3c534d3cea991885106a829c0bb38e362f13432e24b85a7981277d3", licence = "Public Domain"),
+		(name = "ode", title = "Beethoven, Ode to Joy, arranged as a hymn for choir", scoring = "choir", folder = "BeethovenLv/ode",
+			pdf = "ode-a4.pdf" => "b11e9f934de259ad3b9231e03000e8676cc5e5b85ea917cb387de06a10fe7864", page_pdf = "ode-a4.pdf", page = 1,
+			source = "ode.ly" => "a0c865aa9f71221605362622d281405071e0734540e86ce131131757cc803a71", midi = "ode.mid" => "fb1604c08c865b275b464d74e5a7c526ff1a8acccdf9853cb92f0778daaed14b", licence = "Public Domain")
+	],
+)
 
 # --- (b) photographs of printed scores ----------------------------------------------------------------------------
 
