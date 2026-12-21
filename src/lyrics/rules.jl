@@ -253,12 +253,12 @@ function tie_syllables!(state::LyricState, parameters::Dict)
 	state
 end
 
-const HYPHENATION_PATTERNS = Dict{String, Dict{String, Vector{Int}}}()
+const HYPHENATION_PATTERNS = Dict{Tuple{String, Float64}, Dict{String, Vector{Int}}}()
 
 # The patterns of a file of TeX's hyphenation patterns (hyph-utf8's .pat.txt), each its letters and the numbers between
-# them, read once
+# them, read once, and again when the file changes
 function hyphenation_patterns(file::AbstractString)
-	get!(HYPHENATION_PATTERNS, abspath(file)) do
+	get!(HYPHENATION_PATTERNS, (abspath(file), mtime(file))) do
 		patterns = Dict{String, Vector{Int}}()
 		for pattern in split(read(file, String))
 			letters, numbers = Char[], [0]
@@ -344,8 +344,8 @@ end
 
 The syllables of `word`: cut by the hyphenation patterns of TeX (Liang's method) in the file `hyphenation_patterns`
 names, or, when it names none, in the file `language_patterns` gives for the `languages` the text was read in (Latin's,
-`lat`, those of liturgical Latin); or otherwise by its vowels (`vowels`, `clusters`, `onsets`). Marks before the first
-letter and after the last stay with the first and last syllables.
+`lat`, those of liturgical Latin); or otherwise by its vowels (`vowels`, `clusters`, `onsets`). Every syllable has one
+of `vowels`. Marks before the first letter and after the last stay with the first and last syllables.
 """
 function hyphenate(word::AbstractString, parameters::Dict)
 	characters = collect(word)
@@ -354,6 +354,17 @@ function hyphenate(word::AbstractString, parameters::Dict)
 	letters = lowercase.(characters[first_letter:last_letter])
 	file = patterns_file(parameters)
 	cuts = isempty(file) ? vowel_cuts(letters, parameters) : pattern_cuts(letters, hyphenation_patterns(file))
+	# a cut is kept only when the pieces on both sides of it have a vowel: TeX's patterns leave the cuts near a word's
+	# ends to its least lengths of a piece, which syllables sung, a single vowel among them, do not have
+	vowels = Set(collect(parameters["vowels"]))
+	kept, start = Int[], 0
+	for c in cuts
+		if any(in(vowels), letters[start + 1:c]) && any(in(vowels), letters[c + 1:end])
+			push!(kept, c)
+			start = c
+		end
+	end
+	cuts = kept
 	bounds = vcat(0, cuts, length(letters))
 	pieces = [String(characters[first_letter + bounds[p]:first_letter + bounds[p + 1] - 1]) for p in 1:length(bounds) - 1]
 	pieces[1] = String(characters[1:first_letter - 1]) * pieces[1]

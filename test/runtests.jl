@@ -488,6 +488,9 @@ const KERN_TEST_SCORE = """<?xml version="1.0" encoding="UTF-8"?>
 		patterns = tempname()
 		write(patterns, join(["hy3ph", "he2n", "hena4", "hen5at", "1na", "n2at", "1tio", "2io", "o2n"], "\n"))
 		@test hyphenate("hyphenation", merge(parameters, Dict("hyphenation_patterns" => patterns))) == ["hy", "phen", "ation"]
+		# patterns cutting before b and between n and d: A-ben-d, its last piece without a vowel joined to the one before
+		write(patterns, "1b\nn1d")
+		@test hyphenate("Abend", merge(parameters, Dict("hyphenation_patterns" => patterns))) == ["A", "bend"]
 		rm(patterns)
 		# Latin text cut by the patterns of liturgical Latin Hathor holds, every vowel of a hiatus its own syllable, as the
 		# books of chant print them; German, which has none, by its vowels
