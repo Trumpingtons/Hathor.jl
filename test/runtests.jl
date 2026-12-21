@@ -1,6 +1,7 @@
 # Tests of Hathor.jl on staves written here, in the layout and encodings of PrIMuS: PrIMuS itself, which states no
 # licence, is not redistributed, and Hathor is checked on it by a local run.
 using Hathor, MIDI, Random, Seshat, Test, Verovio
+import EzXML
 
 """A folder of `n` staves in PrIMuS's layout, `package_aa/<id>/<id>.png`, `.agnostic` and `.semantic`, and a folder of a stave without its semantic file."""
 function staves_folder(n::Int)
@@ -417,5 +418,76 @@ const KERN_TEST_SCORE = """<?xml version="1.0" encoding="UTF-8"?>
 		page[7, 7] = 0xc8
 		blob = Hathor.ricordi_cut(page, (5.0, 5.0, 10.0))
 		@test (blob.box, size(blob.image), count(==(0x00), blob.image), all(v -> v in (0x00, 0xff), blob.image)) == ((1, 1, 14, 14), (1, 14, 14), 1, true)
+	end
+	@testset "The lyric step: the notes of a MusicXML score placed by its comments, two sequences matched in order, notes placed on the heads of their stave, a line cut into syllables with its verse and extender, syllables tied to notes by their places and by their order, and a lyric written into its note" begin
+		score = """<?xml version="1.0" encoding="UTF-8"?>
+		<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Voice</part-name></score-part></part-list>
+		<part id="P1"><measure number="1"><attributes><divisions>2</divisions></attributes>
+		<note><pitch><step>C</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type><notations><slur type="start"/></notations><!-- imgpos: 100, 50 --></note>
+		<note><pitch><step>D</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type><notations><slur type="stop"/></notations></note>
+		<note><grace/><pitch><step>E</step><octave>5</octave></pitch><voice>1</voice><type>eighth</type></note>
+		<note><pitch><step>F</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>half</type><tie type="start"/></note>
+		<note><chord/><pitch><step>A</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>half</type></note>
+		</measure><measure number="2"><print new-system="yes"/>
+		<note><pitch><step>F</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>half</type><tie type="stop"/></note>
+		<note><rest/><duration>4</duration><voice>1</voice><type>half</type></note>
+		<backup><duration>8</duration></backup>
+		<note><pitch><step>G</step><octave>4</octave></pitch><duration>8</duration><voice>2</voice><type>whole</type><!-- imgpos: 400.5, 60 --></note>
+		</measure></part></score-partwise>"""
+		notes = music_xml_page_notes(score)
+		# onsets in divisions (2 a crotchet): C at 0, D at 2, the grace note and F at 4 and A with F; in the second
+		# measure F at 0, the rest at 4, and voice 2 back at 0; D under the slur C began, the second F the end of a tie
+		@test [(n.index, n.measure, n.system, n.voice, n.onset, n.rest, n.chord, n.grace, n.tied, n.slurred) for n in notes] == [
+			(1, 1, 1, "1", 0, false, false, false, false, false), (2, 1, 1, "1", 2, false, false, false, false, true),
+			(3, 1, 1, "1", 4, false, false, true, false, false), (4, 1, 1, "1", 4, false, false, false, false, false),
+			(5, 1, 1, "1", 4, false, true, false, false, false), (6, 2, 2, "1", 0, false, false, false, true, false),
+			(7, 2, 2, "1", 4, true, false, false, false, false), (8, 2, 2, "2", 0, false, false, false, false, false)]
+		@test (notes[1].x, notes[1].y, isnan(notes[2].x), notes[8].x, notes[8].y) == (100.0, 50.0, true, 400.5, 60.0)
+
+		# 1, 5 and 9 against 1.2, 3, 5.1 and 9.3, a skip costing 2: 0.2 + 0.1 + 0.3 + 2 for 3 left over; 50 too far from 1
+		@test monotone_match(3, 4, (i, j) -> abs([1, 5, 9][i] - [1.2, 3, 5.1, 9.3][j]), 2.0) == [1, 3, 4]
+		@test monotone_match(2, 1, (i, j) -> abs([1, 50][i] - 1.0), 2.0) == [1, 0]
+
+		# three crotchets the reader placed at 130, 110 and 300, the first two swapped; heads at 100, 200 and 300, a
+		# unit of 20: in order, 1.5 + 4.5 + 0 units, against 20 for leaving a column and a head out
+		crotchet(i, onset, x) = PageNote(i, "P1", 1, 1, 1, "1", onset, false, false, false, false, false, x, 0.0)
+		placed = place_on_heads([crotchet(1, 0, 130.0), crotchet(2, 2, 110.0), crotchet(3, 4, 300.0)],
+			[(100.0, 10.0), (200.0, 12.0), (300.0, 11.0)], 20.0)
+		@test [(n.x, n.y) for n in placed] == [(100.0, 10.0), (200.0, 12.0), (300.0, 11.0)]
+
+		# "1. Wun - der-schö nen _ |", character k from 10k to 10k + 8: verse 1, Wun joined to der by the hyphen standing
+		# alone, schö ending the word, nen alone with an extender, and the bar line, without a letter, left out
+		text = ["1", ".", " ", "W", "u", "n", " ", "-", " ", "d", "e", "r", "-", "s", "c", "h", "ö", " ", "n", "e", "n", " ", "_", " ", "|"]
+		k = length(text)
+		band = TextBand("b", 0, 200, 300, 230, 1, 0)
+		line = ReadBand(band, join(text), text, Float64.(10 .* (1:k)), Float64.(10 .* (1:k) .+ 8), fill(0.9, k), fill(true, k))
+		empty_page = NotedPage("", "", PageStave[], PageNote[])
+		state = cut_syllables!(LyricState(empty_page, [line]), LyricRules().parameters)
+		@test [(s.text, s.syllabic, s.extender) for s in state.syllables] ==
+			[("Wun", :begin, false), ("der", :middle, false), ("schö", :end, false), ("nen", :single, true)]
+		@test (state.verse, state.syllables[1].left, state.syllables[1].right) == ([1], 40.0, 68.0)
+
+		# notes at 100, 200, 300 (under a slur) and 400 on a stave of unit 20, syllables centred at 105, 250 and 395:
+		# 250 is 2.5 units from both 200 and 300, and the slur adds 1 to 300; without places, the notes in order, the
+		# slurred one skipped
+		stave = PageStave(1, "P1", 1, 100.0, 180.0, 0.0, 1000.0, 20.0)
+		quarter(i, x, slurred) = PageNote(i, "P1", 1, 1, 1, "1", 2(i - 1), false, false, false, false, slurred, x, 150.0)
+		syllable(text, x) = Syllable(text, :single, false, 1, 1, x - 5, x + 5, 0.9, 1, 0)
+		for xs in ([100.0, 200.0, 300.0, 400.0], fill(NaN, 4))
+			page = NotedPage("", "", [stave], [quarter(i, xs[i], i == 3) for i in 1:4])
+			state = LyricState(page, [line], [syllable("a", 105.0), syllable("b", 250.0), syllable("c", 395.0)], [true], [1], [1])
+			@test [s.note for s in tie_syllables!(state, LyricRules().parameters).syllables] == [1, 2, 4]
+		end
+
+		# a lyric of verse 2 with its extender put after the note's notations and before its <play>
+		one = """<?xml version="1.0" encoding="UTF-8"?>
+		<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Voice</part-name></score-part></part-list>
+		<part id="P1"><measure number="1"><note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><type>quarter</type><notations><fermata/></notations><play/></note></measure></part></score-partwise>"""
+		page = NotedPage("", one, [stave], music_xml_page_notes(one))
+		written = EzXML.parsexml(lyrics_music_xml(LyricsReading(page, ReadBand[], [Syllable("la", :single, true, 2, 1, 0.0, 1.0, 0.9, 1, 1)], LyricRules())))
+		note = findfirst("//note", written)
+		lyric = findfirst("lyric", note)
+		@test ([EzXML.nodename(c) for c in EzXML.eachelement(note)], lyric["number"], [EzXML.nodename(c) => EzXML.nodecontent(c) for c in EzXML.eachelement(lyric)]) ==
+			(["pitch", "duration", "type", "notations", "lyric", "play"], "2", ["syllabic" => "single", "text" => "la", "extend" => ""])
 	end
 end

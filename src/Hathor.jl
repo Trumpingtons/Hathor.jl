@@ -11,7 +11,7 @@ using Seshat
 using Seshat: TrainingLine, PendingImage, line_image, read_lines
 using CodecZlib, Downloads, Random, Tar
 import EzXML, MIDI
-import JSON, LinearAlgebra, NNlib, SHA, SpecialFunctions, XML2_jll
+import JSON, LinearAlgebra, NNlib, SHA, SpecialFunctions, TOML, XML2_jll
 using Statistics: mean, median, std
 
 export Stave, PRIMUS_ADDRESS, download_primus, primus_staves, stave_text, split_staves, training_lines, stave_model
@@ -34,6 +34,10 @@ export HomrToken, HomrDuration, homr_duration, load_homr_numbers, homr_read_numb
 export HomrStaveReading, homr_read_stave, homr_read_staves, homr_to_photo
 export homr_voices, homr_remove_duplicated_symbols, homr_restore_triplets
 export homr_music_xml, write_homr_music_xml, homr_last_time_signatures, homr_parts_with_lower_staff
+export PageStave, PageNote, NotedPage, NoteReader, read_notes, music_xml_page_notes, monotone_match, place_on_heads, HomrNoteReader
+export TextBand, LineFinder, find_text_lines, StaveBandFinder, ReadBand, character_columns, read_bands
+export Syllable, LyricState, LyricRules, LYRIC_STEPS, cut_syllables!, keep_lyric_lines!, assign_staves!, number_verses!, tie_syllables!, apply_lyric_rules
+export LyricsReading, read_lyrics, lyrics_music_xml, write_lyrics_music_xml
 
 include("primus.jl")
 include("semantic.jl")
@@ -84,5 +88,11 @@ include("homr/music_xml_model.jl")
 include("homr/music_xml_builder.jl")
 include("homr/music_xml_passes.jl")
 include("homr/music_xml_writer.jl")
+
+# The lyric step: Hathor's own, MIT; it only calls the port of homr (src/lyrics)
+include("lyrics/notes.jl")
+include("lyrics/lines.jl")
+include("lyrics/rules.jl")
+include("lyrics/lyrics.jl")
 
 end

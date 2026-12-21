@@ -16,11 +16,15 @@ SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
 Seshat = "c4158f39-fa67-4ebc-83e4-d9175d156aae"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 Tar = "a4e569a6-e804-4fa4-b0f3-eef7a1d5b13e"
 XML2_jll = "02c8fc9c-b97f-50b9-bbe4-9be30ff0a78a"
 
 [weakdeps]
 Verovio = "505f46b4-e2ad-4f83-9a2a-eb1f69f8ea89"
+
+[sources]
+Seshat = {path = "../Seshat.jl"}
 
 [extensions]
 HathorVerovioExt = "Verovio"
@@ -38,6 +42,7 @@ SHA = "0.7, 1"
 Seshat = "0.1.90"
 SpecialFunctions = "2"
 Statistics = "1.11.5"
+TOML = "1"
 Tar = "1"
 Verovio = "0.1.5"
 XML2_jll = "2.13"

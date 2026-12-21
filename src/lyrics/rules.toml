@@ -1,0 +1,31 @@
+# The numbers of Hathor's lyric rules (src/lyrics/rules.jl). Lengths are in units of a stave, the distance between two
+# of its lines. Copy this file, change it and give it to LyricRules(file = "...") to read with other numbers.
+
+# A line of text is lyrics when it has at least this many syllables
+min_syllables = 2
+
+# The farthest the top of a line of lyrics may lie below the lowest line of its stave
+max_below = 8.0
+
+# Lines of lyrics may be the words of a stave that is the upper or lower stave of a grand staff (a piano's)
+grand_staff_lyrics = false
+
+# A verse number at the start of a line: digits, then an optional full stop
+verse_number = '^[0-9]+\.?$'
+
+# A word is sung only when it has a match of this pattern (a letter): a bar line or a stray mark read as | or = is not
+syllable_pattern = '\p{L}'
+
+# Leave out the characters the reader of text read where the line has no ink in their columns
+drop_uninked = true
+
+# Characters that cut a word into syllables; one standing alone between two syllables joins them
+hyphens = "-‐‑–"
+
+# Characters that, standing alone after a syllable, draw its extender: the line that holds the last syllable of a word
+extenders = "_—"
+
+# Tying syllables to notes by their places: the cost of a syllable left without a note, and the cost added for a note
+# under a slur begun on an earlier note, which a new syllable seldom starts on
+unplaced_cost = 3.0
+slur_cost = 1.0
