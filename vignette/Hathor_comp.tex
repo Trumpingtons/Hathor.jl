@@ -46,7 +46,8 @@
   Zeus, Transcoda and homr, run by Hathor.}
 \fact{Chapter 5}{The voice: its staves and clefs, the words under the notes (syllables, melismas, elisions, verses),
   what a reader of an opera score must recognise, how MusicXML, MEI, Humdrum, ABC and GABC hold them, the corpora with words, what the models and Audiveris do with
-  them, the models of plainchant that read notes and words together, and reading the words with Seshat.}
+  them, the models of plainchant that read notes and words together, and Hathor's lyric step, which ties the words
+  Seshat reads to the notes homr reads.}
 \fact{Chapter 6}{Fine-tuning: taking a published model to pages of another kind, what to keep and what to train,
   Jazzmus as a worked example, the pages to train on, choosing the settings, and measuring the result.}
 \fact{Chapter 7}{Asking the archive: what a knowledge base holds and how its database is laid out, finding passages
@@ -2425,7 +2426,8 @@ and it is the one instrument that sings words. Hathor reads written scores, not 
 the voice as it is written: its staves and clefs, the words under its notes, how the formats of Chapter~\ref{chap:score}
 hold them, which corpora have them, and what the published programs and models do with them. In short: the models
 of Chapter~\ref{chap:models} read the notes of a voice and leave its words out; Audiveris, a program of the older
-kind, reads the words with an engine of OCR and links each syllable to its note; and models that learn to read the
+kind, reads the words with an engine of OCR and links each syllable to its note; Hathor's lyric step does the same with
+the notes of homr and the words read by Seshat (Section~\ref{sec:lyricstep}); and models that learn to read the
 notes and the words together have been published for one repertoire, plainchant.
 
 \section{The voice on the page}
@@ -2704,9 +2706,10 @@ words of modern scores, vocal and instrumental parts in one score. Its handbook 
     user.
 \end{itemize}
 
-Audiveris is thus the one program met in this Companion that ties the words of an opera, a choral work or a song to
-their notes; it does so by rules written by hand, on a page whose words its user has asked it to look for, and is
-not among the readers Hathor runs.
+Audiveris is thus the one program of the older kind met in this Companion that ties the words of an opera, a choral
+work or a song to their notes; it does so by rules written by hand, on a page whose words its user has asked it to
+look for. Hathor's lyric step follows the rules its handbook describes, on the notes read by homr
+(Section~\ref{sec:lyricstep}).
 
 \subsection{Plainchant: the notes and the words in one}
 
@@ -2768,8 +2771,8 @@ on. And large collections of it are digitised and catalogued. Opera, choral musi
 of these ways: several voices on a page, each with its words, at different times; the words of a song squeezed
 between the voice and the piano; a translation under the original; texts in many languages, most of them not known
 in advance; and pages far longer than one stave of chant. They are also the repertoires in which the voice matters
-most; for them there is Audiveris, which reads by rules, and no model that has learned to read the notes and the
-words together has yet been published.
+most; for them there are Audiveris and Hathor's lyric step, which read by rules, and no model that has learned to
+read the notes and the words together has yet been published.
 
 \section{Reading the words of a score}
 \label{sec:readingwords}
@@ -2778,7 +2781,7 @@ The words under the notes are lines of text, and the sister package Seshat reads
 can therefore be read in the first of the two ways above, the notes by a reader of music and the words by a reader
 of text, and each syllable then tied to the note above it by its place on the line: the middle of a syllable stands
 under the head of its note, or under the first of the notes of its melisma. Audiveris works in this way, with
-Tesseract as its reader of text. Hathor does not; it is a way open to a user of both packages, with what
+Tesseract as its reader of text, and so does Hathor's lyric step (Section~\ref{sec:lyricstep}), with what
 Fuentes-Martínez et al.\ found about it: the best reading of each part, and a weaker alignment.
 
 The words of a score are not ordinary text for a reader of text:
@@ -2794,6 +2797,172 @@ The words of a score are not ordinary text for a reader of text:
   \item An extender, a hyphen or an elision's curve is part of the alignment, not a letter: the reader of text has
     to report where each stands, not only what it is.
 \end{itemize}
+
+\section{Hathor's lyric step}
+\label{sec:lyricstep}
+
+Hathor reads the words of a song, a choral work or an opera in the way of Section~\ref{sec:readingwords}: the notes
+of the page by homr (Section~\ref{sec:homr}), the lines of words by Tesseract through Seshat, and each syllable tied to
+its note by rules written from the behaviour Audiveris' handbook describes. What it gives is homr's MusicXML with a
+\texttt{<lyric>} in each note that has a syllable. Each of its four parts can be replaced by another
+(Table~\ref{tab:lyricparts}), and the rules are a file of numbers and a list of steps, which a user can change.
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{22mm}LP{38mm}@{}}
+    \toprule
+    Part & Hathor's own & Replaced by\\
+    \midrule
+    Reader of the notes & \fn{HomrNoteReader}: homr's notes, each placed on the note head its segmentation found &
+    another \fn{NoteReader}, or a page whose notes are already read\\
+    Finder of the lines & \fn{StaveBandFinder}: the bands of text below each stave & another \fn{LineFinder}\\
+    Reader of text & Tesseract, with the models of the languages given & any reader of text of Seshat\\
+    Rules & \fn{LyricRules}: the numbers in \texttt{rules.toml}, the steps a list of functions & another file of
+    numbers; a step replaced, removed or added\\
+    \bottomrule
+  \end{tabularx}
+  \caption{The four parts of Hathor's lyric step.}
+  \label{tab:lyricparts}
+\end{table}
+
+\begin{pbox}{Reading the words of a page, and rules of one's own.}
+\begin{Verbatim}[fontsize=\footnotesize]
+using Hathor
+reading = read_lyrics("page.png"; languages = "deu")
+write_lyrics_music_xml("page.musicxml", reading)
+
+rules = LyricRules(file = "my_rules.toml")            # other numbers
+steps = filter(s -> first(s) != :split_words, LYRIC_STEPS)
+reading = read_lyrics("page.png"; languages = "deu",
+                      rules = LyricRules(steps = steps))
+\end{Verbatim}
+\end{pbox}
+
+A syllable is tied to a note by where both stand, and the places of homr's notes need care. Its Transformer gives
+the place of each note from where it looked in the image, which can be off by the space between two notes and can
+swap two neighbours; its segmentation finds the note heads themselves, exactly. The reader of the notes therefore
+places the notes of each stave on the heads found there, column by column, in order.
+
+\subsection{The rules}
+
+The rules are applied in six steps, in order:
+
+\begin{enumerate}
+  \item \textbf{Syllables.} Each line is cut at its spaces into words and each word at its hyphens into syllables; a
+    hyphen standing alone joins the syllables on either side into one word, and an underscore or a long dash after a
+    syllable is its extender. A number at the start of a line is the number of its verse, not sung. A character read
+    where the line has no ink, and a word without a letter, such as a bar line read as \texttt{|}, are left out.
+  \item \textbf{Lines of words.} A line is lyrics when it has at least two syllables.
+  \item \textbf{Staves.} A line of words belongs to the stave above it, when that stave has notes in its system and
+    the line lies within eight stave spaces of its lowest line; the staves of a piano take none.
+  \item \textbf{Verses.} The verse of a line is the number printed at its start, or else its place among the lines
+    under its stave, from the top.
+  \item \textbf{Notes.} The syllables of a line and the notes of its stave are matched in order, the cost of a match
+    the distance in stave spaces from the middle of the syllable to the note head, with one more for a note under a
+    slur begun on an earlier note, which a new syllable seldom starts on; a syllable left without a note costs three,
+    and the notes left over are those of melismas. Rests, the later notes of a chord, grace notes and the ends of ties
+    take no syllable.
+  \item \textbf{Words printed whole.} An engraver short of room may print a word under several notes without its
+    hyphens. When notes that took no syllable lie under a word, and no slur makes them a melisma, the word is cut into
+    its syllables, and each syllable is tied to the nearest of those notes.
+\end{enumerate}
+
+\subsection{Cutting words into syllables}
+
+The last step has to know where a word may be cut. Hathor cuts it in one of two ways. The first is by its vowels:
+each run of vowels is a syllable, one consonant between two vowels goes with the vowel after it, and of two or more
+the last goes with the vowel after it, or the last two when they can begin a syllable, as \emph{gr} and \emph{pl} do;
+\emph{sch}, \emph{ch}, \emph{ck} and a few others count as one consonant. The second is by the patterns of TeX, short
+strings of letters with numbers between them that allow or forbid a cut, found from a dictionary by the method of
+\nmcite{Lia1983a}{Liang (1983)}. Patterns have been made for many languages, and the vowels, the groups of consonants
+and the file of patterns are all set in \texttt{rules.toml}.
+
+TeX's patterns were made for typesetting, which in many languages avoids a cut between two vowels and leaves at least
+two letters at either end of a line, so most of them leave out cuts that singing needs (Table~\ref{tab:hyphenation}),
+though some find cuts that the vowels miss, as German's do in \emph{Feu-er}. Those of
+liturgical Latin are the exception: made with the Monastery of Solesmes for the books of chant, they cut every
+syllable sung, \emph{Ky-ri-e e-le-i-son}. Hathor holds them, and uses them for text read as Latin; other languages are
+cut by their vowels, unless \texttt{rules.toml} names a file of patterns. A cut is kept only when the pieces on both
+sides of it have a vowel.
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{16mm}LP{22mm}P{22mm}@{}}
+    \toprule
+    Word & Patterns of TeX & By the vowels & By the patterns\\
+    \midrule
+    Kyrie & Latin & Ky-rie & Ky-rie\\
+    Kyrie & liturgical Latin & Ky-rie & Ky-ri-e\\
+    eleison & liturgical Latin & e-lei-son & e-le-i-son\\
+    gloria & Italian & glo-ria & glo-ria\\
+    cuore & Italian & cuo-re & cuo-re\\
+    Abend & German & A-bend & A-bend\\
+    schönen & German & schö-nen & schö-nen\\
+    Feuer & German & Feuer & Feu-er\\
+    amour & French & a-mour & amour\\
+    lumière & French & lu-miè-re & lu-mière\\
+    glory & English (British) & glo-ry & glory\\
+    evening & English (British) & e-ve-ning & even-ing\\
+    \bottomrule
+  \end{tabularx}
+  \caption{Words cut by Hathor, by their vowels and by the patterns of TeX of their language, as hyph-utf8 publishes
+  them. Neither way cuts the two vowels of \emph{gloria}, which a composer may set to two notes or to three; the
+  vowels take \emph{eue} of \emph{Feuer} for one syllable.}
+  \label{tab:hyphenation}
+\end{table}
+
+\subsection{A song by Schumann}
+
+The first page of \emph{Im wunderschönen Monat Mai}, the first song of Schumann's \emph{Dichterliebe}, Op.~48, on
+words of Heine, is among the examples of Audiveris, in an engraving of 2002. Its three systems each have a stave for
+the voice above the piano's great stave; in the first the voice rests through the piano's opening, and in the second
+and third it sings 27 syllables. homr found the three systems and read the 29 notes the voice sings in the second and
+third with the right pitch and value, in 33.5 seconds; the lyric step then read the words in about five more.
+With Tesseract's list of German words, all 27 syllables were read right and tied to the right notes
+(Table~\ref{tab:lyricsong}), whether the words were cut by their vowels or by the German patterns of TeX, and the
+MusicXML written is valid against the schema of MusicXML 4.0. Without the list of words, Tesseract read \emph{le Knos}
+as one word, \emph{leKnos}, which the last step cut into \emph{leK-nos}. The engraving prints \emph{der-schönen} under
+three notes with no hyphen between \emph{schö} and \emph{nen}; the last step cuts it.
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}LP{16mm}P{16mm}@{}}
+    \toprule
+    & System 2 & System 3\\
+    \midrule
+    Syllables printed & 13 & 14\\
+    Read right, with Tesseract's list of words & 13 & 14\\
+    \quad and tied to the right note & 13 & 14\\
+    Read right, without it & 11 & 14\\
+    \quad and tied to the right note & 11 & 14\\
+    \bottomrule
+  \end{tabularx}
+  \caption{The words of the first page of \emph{Im wunderschönen Monat Mai} read by Hathor's lyric step.}
+  \label{tab:lyricsong}
+\end{table}
+
+\begin{pbox}{Two notes of the second system in the MusicXML written, with the syllables of \emph{schönen} and the
+place of each note on the page.}
+\begin{Verbatim}[fontsize=\footnotesize]
+<note><pitch><step>B</step><octave>4</octave></pitch><duration>1</duration>
+  <voice>1</voice><type>16th</type><staff>1</staff>
+  <beam number="1">begin</beam><beam number="2">begin</beam>
+  <!-- imgpos: 1085, 1453 -->
+  <lyric number="1"><syllabic>middle</syllabic><text>schö</text></lyric></note>
+<note><pitch><step>D</step><octave>5</octave></pitch><duration>1</duration>
+  <voice>1</voice><type>16th</type><staff>1</staff>
+  <beam number="1">continue</beam><beam number="2">continue</beam>
+  <!-- imgpos: 1221, 1436 -->
+  <lyric number="1"><syllabic>end</syllabic><text>nen</text></lyric></note>
+\end{Verbatim}
+\end{pbox}
+
+One page is little to go on. Pages of choral music and of opera, with several lines of words in one system, stacked
+verses and translations, have not been measured. Some limits are known from the rules themselves: a line of words
+between two staves goes to the one above it, and words printed above a stave are not read; the curve of an elision is
+not read; a translation in italics under the original is taken for a second verse; and the words of a hymnal's short
+score, printed between the two staves of a great stave, are read only when \texttt{rules.toml} allows words on a great
+stave.
 
 \section{What the words make possible}
 \label{sec:voiceuses}
@@ -3650,6 +3819,7 @@ tasks. \emph{Advances in Neural Information Processing Systems 33 (NeurIPS 2020)
 \nmref{li2023}{Li, Y., Liu, H., Jin, Q., Cai, M. and Li, P. (2023). TrOMR: transformer-based polyphonic optical
 music recognition. \emph{ICASSP 2023 -- 2023 IEEE International Conference on Acoustics, Speech and Signal
 Processing}, 1--5. \href{https://doi.org/10.1109/ICASSP49357.2023.10096055}{\color{accent}doi:10.1109/\allowbreak ICASSP49357.2023.10096055}}
+\nmref{Lia1983a}{Liang, F. M. (1983). Word hy-phen-a-tion by com-put-er. PhD thesis, Stanford University.}
 \nmref{homr}{Liebhardt, C. and the homr contributors (2026). homr: optical music recognition of camera pictures of
 sheet music into MusicXML. Software, commit 59b18cc of 16 December 2026, AGPL-3.0; model weights CC BY-SA 4.0.
 \href{https://github.com/liebharc/homr}{\color{accent}github.com/liebharc/homr}}
