@@ -44,9 +44,12 @@
 \fact{Chapter 3}{Music as data: the corpora models learn from and are measured on.}
 \fact{Chapter 4}{The models one by one: their parts, a diagram, how they read, and how well; SMT++, Jazzmus,
   Zeus, Transcoda and homr, run by Hathor.}
-\fact{Chapter 5}{Fine-tuning: taking a published model to pages of another kind, what to keep and what to train,
+\fact{Chapter 5}{The voice: its staves and clefs, the words under the notes (syllables, melismas, elisions, verses),
+  how MusicXML, MEI, Humdrum, ABC and GABC hold them, the corpora with words, what the models and Audiveris do with
+  them, the models of plainchant that read notes and words together, and reading the words with Seshat.}
+\fact{Chapter 6}{Fine-tuning: taking a published model to pages of another kind, what to keep and what to train,
   Jazzmus as a worked example, the pages to train on, choosing the settings, and measuring the result.}
-\fact{Chapter 6}{Asking the archive: what a knowledge base holds and how its database is laid out, finding passages
+\fact{Chapter 7}{Asking the archive: what a knowledge base holds and how its database is laid out, finding passages
   by words and by meaning, retrieval-augmented generation in six steps, scores as a table of notes, and searching by
   melody.}
 \fact{Appendix}{Hathor's functions met in the Companion, each with an example and what it printed: the formats,
@@ -544,7 +547,7 @@ several versions.
   \item A model writes its transcription token by token, up to a length fixed in training, and long pages bring more
     errors (Section~\ref{sec:smtwell}); a system of twenty staves is far longer than one of piano music.
   \item The words under the notes have to be read as text and tied to their notes, syllable by syllable: a reader of
-    music and a reader of text in one.
+    music and a reader of text in one (Chapter~\ref{chap:voice}).
   \item The corpora with transcriptions to train and test on (Chapter~\ref{chap:data}) are mostly of piano music,
     songs, single staves and lead sheets.
 \end{itemize}
@@ -2414,6 +2417,364 @@ Each step can be looked at on its own: the classes of the pixels as an image, th
 page, each straightened stave, and each symbol read at its place on the photograph.
 
 
+\chapter{The voice: words under the notes}
+\label{chap:voice}
+
+In opera, oratorio and the Mass, in Lieder, part-songs, hymns and popular songs, the voice is the main instrument,
+and it is the one instrument that sings words. Hathor reads written scores, not recordings, so this chapter is about
+the voice as it is written: its staves and clefs, the words under its notes, how the formats of Chapter~\ref{chap:score}
+hold them, which corpora have them, and what the published programs and models do with them. In short: the models
+of Chapter~\ref{chap:models} read the notes of a voice and leave its words out; Audiveris, a program of the older
+kind, reads the words with an engine of OCR and links each syllable to its note; and models that learn to read the
+notes and the words together have been published for one repertoire, plainchant.
+
+\section{The voice on the page}
+\label{sec:voicepage}
+
+A voice is written on a stave of its own, like an instrument, but its stave carries a second line of writing under
+the notes. How the staves are laid out depends on the work.
+
+\begin{itemize}
+  \item \textbf{A song} for voice and piano takes three staves to a system: the voice above, the piano's great stave
+    below it. The voice's words run between the voice and the piano.
+  \item \textbf{A choral work in open score} gives each voice a stave: soprano, alto, tenor and bass, from the top
+    (Section~\ref{sec:largeworks}). Each stave has its own words, which may be the same words at different times.
+  \item \textbf{A choral work in short score}, as a hymnal prints it, puts two voices on each of two staves, the
+    soprano's stems up and the alto's down on the upper stave, the tenor's up and the bass's down on the lower; the
+    words are printed once, between the staves, and serve all four voices.
+  \item \textbf{A vocal score} of an opera or an oratorio keeps the singers' staves and reduces the orchestra to a
+    piano (Section~\ref{sec:largeworks}). Each solo stave is headed by the name of the character who sings it.
+\end{itemize}
+
+The clefs of the voices changed over the centuries (Table~\ref{tab:voiceclefs}). An edition of today writes the
+tenor in the treble clef with a small 8 below it: the tenor sings an octave lower than written. Older scores and
+some scholarly editions keep the C clefs of the composer's time, and a reader of a page has to read them before any
+note means anything.
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{22mm}P{40mm}L@{}}
+    \toprule
+    Voice & Clef today & Clef in older scores\\
+    \midrule
+    Soprano & treble & soprano clef: a C clef on the lowest line\\
+    Alto & treble & alto clef: a C clef on the middle line\\
+    Tenor & treble with an 8 below, an octave lower & tenor clef: a C clef on the fourth line\\
+    Bass & bass & bass clef\\
+    \bottomrule
+  \end{tabularx}
+  \caption{The clefs of the four voices of a choir. Bach's autograph of the Credo (Figure~\ref{fig:bachcredo}) has
+  the older clefs.}
+  \label{tab:voiceclefs}
+\end{table}
+
+A voice part also follows conventions that an instrument's part does not. In vocal music printed until about the
+middle of the 20th century, quavers sung to separate syllables have separate flags, and a beam joins only the notes sung to
+one syllable: the beams follow the words, not the beats. A breath is marked by a comma or a tick above the stave.
+And around the voices there is text that is not sung: the names of the characters, the stage directions in italics,
+\emph{solo} and \emph{tutti}, and the names of the parts of a choir.
+
+\section{Words under the notes}
+\label{sec:words}
+
+Figure~\ref{fig:song} gives the tune of the earlier chapters with two verses: the French words that give it its
+name, and the English words of Jane Taylor, of 1806. Each note has one syllable, a \term{syllabic} setting. The
+syllables of a word are cut by hyphens, centred in the space between them.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.95\linewidth]{song}
+  \caption{\emph{Ah! vous dirai-je, maman} with two verses, the French words and the English words of Jane Taylor
+  (1806), engraved by Verovio from \texttt{song.krn}. A hyphen between two syllables says that they belong to one
+  word.}
+  \label{fig:song}
+\end{figure}
+
+Most vocal music is not so simple, and the marks that tie words to notes are as much a part of the score as the
+notes themselves:
+
+\begin{itemize}
+  \item \textbf{Melisma.} One syllable sung over several notes, joined by a slur or a beam. In the middle of a word
+    the syllable is followed by hyphens, under the notes it covers; at the end of a word it is followed by a line,
+    the \term{extender}, to the last of its notes. The Alleluias of plainchant and the runs of a Handel aria hold
+    dozens of notes on one syllable.
+  \item \textbf{Elision.} Two syllables sung on one note, joined by a small curve under them, as Italian opera does
+    when one word ends and the next begins with a vowel.
+  \item \textbf{Verses.} A strophic song or a hymn stacks its verses under one melody, numbered, and prints the
+    refrain once. A note may have a syllable in one verse and none in another, or two notes in one verse where
+    another has one: the notes are shared, and the words are not.
+  \item \textbf{Translations.} Editions of Lieder and operas often print a translation in a second line, in
+    italics, under the original, the syllables of each fitted to the same notes.
+  \item \textbf{Languages.} Latin, Italian, German, French, English and Russian in the Cyrillic alphabet are all
+    common under notes, and each cuts its words into syllables by its own rules.
+\end{itemize}
+
+In plainchant the words come first: the neumes or the square notes stand over the syllables they decorate
+(Figures~\ref{fig:stgallen} and~\ref{fig:square}), a group of notes over a syllable, and the text of a chant can
+run for lines with long melismas on a single vowel.
+
+\section{How the formats hold the words}
+\label{sec:lyricformats}
+
+Every format of Chapter~\ref{chap:score} made for vocal music ties each syllable to a note, and says where it stands
+in its word, so that a program can put the hyphens and extenders back (Table~\ref{tab:lyricformats}). The two
+listings give the third note of Figure~\ref{fig:song}, \emph{di} in the first verse and \emph{twin} in the second.
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{24mm}P{36mm}L@{}}
+    \toprule
+    Format & A syllable & Its place in the word, and the verses\\
+    \midrule
+    MusicXML & \texttt{<lyric>} inside the \texttt{<note>} & \texttt{<syllabic>} single, begin, middle or end;
+    \texttt{<extend/>} for an extender; \texttt{<elision>} between two syllables on one note; the attribute
+    \texttt{number} for the verse\\
+    MEI & \texttt{<syl>} in a \texttt{<verse>} inside the \texttt{<note>} & \texttt{wordpos} i, m, t or s
+    (first, middle, last, single); \texttt{con} for what follows it, a hyphen (\texttt{d}), an extender
+    (\texttt{u}) or the curve of an elision; \texttt{n} for the verse, \texttt{xml:lang} for its language\\
+    Humdrum & a \texttt{**text} column beside the \texttt{**kern} column, one syllable on the line of its note & a
+    hyphen after a syllable that has more of its word to come, and before one that continues a word; a column for each
+    verse\\
+    ABC & a \texttt{w:} line under the line of notes & a hyphen between syllables; \texttt{\_} holds the last syllable
+    over one more note; \texttt{*} skips a note\\
+    GABC & the syllable, then its notes in brackets, as \texttt{Al(f)le(gf)lu(fg)ia(f)} & the syllables in the order
+    sung, each with the notes over it\\
+    \bottomrule
+  \end{tabularx}
+  \caption{How five formats tie the words to the notes.}
+  \label{tab:lyricformats}
+\end{table}
+
+\begin{pbox}{MusicXML: a \texttt{<lyric>} for each verse in the note (\texttt{song.musicxml}, 122 lines; one note
+shown).}
+\begin{Verbatim}[fontsize=\footnotesize]
+<note>
+  <pitch><step>G</step><octave>4</octave></pitch>
+  <duration>1</duration>
+  <type>quarter</type>
+  <lyric number="1"><syllabic>begin</syllabic><text xml:lang="fr">di</text></lyric>
+  <lyric number="2"><syllabic>begin</syllabic><text xml:lang="en">twin</text></lyric>
+</note>
+\end{Verbatim}
+\end{pbox}
+
+\begin{pbox}{MEI: a \texttt{<verse>} for each verse in the note, its language beside it (\texttt{song.mei}, 33
+lines; one note shown).}
+\begin{Verbatim}[fontsize=\footnotesize]
+<note pname="g" oct="4" dur="4">
+  <verse n="1" xml:lang="fr"><syl wordpos="i" con="d">di</syl></verse>
+  <verse n="2" xml:lang="en"><syl wordpos="i" con="d">twin</syl></verse>
+</note>
+\end{Verbatim}
+\end{pbox}
+
+\begin{pbox}{Humdrum: a \texttt{**text} column for each verse beside the notes (\texttt{song.krn}, 25 lines; the
+first bar shown).}
+\begin{Verbatim}[fontsize=\footnotesize]
+**kern  **text  **text
+*clefG2 *       *
+*k[]    *       *
+*M4/4   *       *
+=1      =1      =1
+4c      Ah!     Twin-
+4c      vous    -kle,
+4g      di-     twin-
+4g      -rai-   -kle,
+\end{Verbatim}
+\end{pbox}
+
+The three files are written by \texttt{engrave.py} from one list of syllables and give the 14 notes of the tune;
+\texttt{song.mei} is valid against the schema of MEI 5.1, and \texttt{song.musicxml} against that of MusicXML 4.0.
+Of Hathor's functions, \fn{music\_xml\_timeline} and \fn{mei\_timeline} compute only the times of the notes and
+leave the rest of the file as it is, words included; \fn{music\_xml\_kern} leaves the words out
+(Section~\ref{sec:lost}).
+
+\section{Corpora with words}
+\label{sec:voicecorpora}
+
+A model learns to read words under notes only from pages whose words were transcribed with their notes. Few corpora
+for reading scores have them (Table~\ref{tab:voicecorpora}).
+
+\begin{itemize}
+  \item The OpenScore Lieder corpus holds songs of the 19th century for voice and piano, transcribed by hand into
+    MuseScore, the voice with its words. OLiMPiC, made from it to train Zeus, kept only the piano
+    (Section~\ref{sec:zeus}).
+  \item PDMX holds the scores of MuseScore's users, among them songs and choral works with their words. LEGATO was
+    trained on them engraved, and every text in them, titles, names of instruments and words, was replaced by one
+    token that says only that a text is there (\nmcite{yang2026}{Yang et al., 2026}).
+  \item For plainchant, \nmcite{FRMRC2026a}{Fuentes-Martínez et al. (2026)} published four corpora, from real and
+    synthetic sources, with the notes, the words and which notes go with which syllable: GregoSynth, synthetic, and
+    Solesmes, Einsiedeln and Salzinnes, from real sources. \nmcite{Klu2026a}{Klugseder (2026)} counts
+    5,602 staves in the three real ones, after removing those that appear twice: Einsiedeln 1,816, Salzinnes 2,939
+    and Solesmes 847. They are published under CC BY-NC 4.0, for uses that are not commercial.
+  \item \nmcite{HEP2024a}{Hartelt, Eipert and Puppe (2024)} worked on the chants of the Corpus Monodicum, in the square
+    notation that developed in the 11th and 12th centuries, and on printed chants of the \emph{Graduale Synopticum}.
+\end{itemize}
+
+No corpus of pages of opera, choral music or song, with the words transcribed and tied to their notes, has been
+published for training a model to read them, as far as this Companion has found.
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{36mm}LP{22mm}@{}}
+    \toprule
+    Corpus & What it holds & Words\\
+    \midrule
+    OpenScore Lieder & songs for voice and piano of the 19th century, transcribed into MuseScore & in the
+    transcriptions\\
+    OLiMPiC & the piano parts of OpenScore Lieder, engraved and scanned & left out\\
+    PDMX & the scores of MuseScore's users & one token for any text, in LEGATO's training\\
+    The four corpora of chant of Fuentes-Martínez et al.\ (2026) & staves of plainchant, synthetic and real &
+    transcribed, each syllable tied to its notes\\
+    \bottomrule
+  \end{tabularx}
+  \caption{Corpora with vocal music, and what each does with the words.}
+  \label{tab:voicecorpora}
+\end{table}
+
+\section{What the models do with the words}
+\label{sec:voicemodels}
+
+\subsection{The models of Chapter~\ref{chap:models}}
+
+None of the five readers Hathor runs writes the words. SMT++ was trained on piano music, Zeus on the piano parts of
+songs, Jazzmus on lead sheets, and Transcoda's vocabulary of 3,000 tokens has none for text; homr reads the staves of
+a photograph and their symbols. Each reads a voice's notes as it reads those of any instrument, and the words under
+them are left on the page. LEGATO places a token where a text stands, without reading it; its authors leave the
+recognition of the text to later work, and their measures do not count it
+(\nmcite{yang2026}{Yang et al., 2026}).
+
+\subsection{Audiveris: the words of modern scores, by rules}
+
+Audiveris, an open program of the older kind, built of separate stages rather than trained end to end, reads the
+words of modern scores, vocal and instrumental parts in one score. Its handbook describes how
+(\href{https://audiveris.github.io/audiveris/}{\color{accent}audiveris.github.io}):
+
+\begin{itemize}
+  \item The text of a page is read by the Tesseract engine of OCR. Lyrics are read only when the user asks for them,
+    in the settings of the book: below the stave, or above it as well; otherwise the wide gaps between syllables
+    would be taken for other text.
+  \item Each line of words is a lyric line, which records its voice, its verse and whether it stands above or below
+    the stave; each syllable is linked to the chord of notes above or below it, and the line and its links are
+    written to MusicXML.
+  \item Which stave and which voice a syllable belongs to is not always clear, and the handbook says so; when several
+    voices stand close together, a syllable can be linked to the wrong chord, and the user drags it to the right one.
+    The numbers of the verses at the start of a line are recognised as numbers, not sung, and left out of the
+    MusicXML.
+  \item Its logical parts follow each part from system to system and page to page, as a reader of a full score has
+    to (Section~\ref{sec:largeworks}), and take a name found in the margin, such as \emph{PIANO}. The MIDI
+    instrument of a part was once chosen by its number of staves, one stave being a voice; it is now set by the
+    user.
+\end{itemize}
+
+Audiveris is thus the one program met in this Companion that ties the words of an opera, a choral work or a song to
+their notes; it does so by rules written by hand, on a page whose words its user has asked it to look for, and is
+not among the readers Hathor runs.
+
+\subsection{Plainchant: the notes and the words in one}
+
+For plainchant the notes and the words have been read together. \nmcite{MRCC2023a}{Martinez-Sevilla et al. (2023)}
+trained a first model to write both, aligned, in one output, on synthetic pages, as Fuentes-Martínez et al.\
+describe it. \nmcite{FRMRC2026a}{Fuentes-Martínez et al. (2026)}
+gave the task a name, aligned music notation and lyrics transcription, and compared two ways of doing it: reading the
+music and the words apart and aligning them afterwards, and models that write the aligned sequence directly. With
+the four corpora above, and measures that count separately what was read and how it was aligned, they found that the
+models that write the aligned sequence directly align better, and that language models promise most where there is enough
+data to train on.
+
+\begin{itemize}
+  \item \nmcite{HEP2024a}{Hartelt, Eipert and Puppe (2024)} built a whole chain for chants in square notation:
+    stave lines, layout, symbols, then the text, its syllables, and which syllable goes with which notes. Measured
+    by the corrections a person had to make, it needed 0.4\,\% for the layout, 2.4\,\% for the symbols and 2.3\,\%
+    for the syllables' alignment, and transcribing with it was about nine times faster than by hand with an elaborate
+    tool. On printed
+    chants the symbols were read much better, but not the alignment of the syllables.
+  \item \nmcite{VSP2026a}{Villarreal, Sánchez and Parres (2026)} read whole pages of handwritten music of the late
+    Middle Ages and the early Renaissance, notes and words together, with recurrent and convolutional networks and
+    with Transformers, on two corpora; the Transformers aligned best.
+  \item In a preprint, \nmcite{Klu2026a}{Klugseder (2026)} fine-tuned LightOnOCR-3-1B, a model of one billion parameters made for
+    reading pages of text, to write each stave of chant as GABC, notes and syllables together. Trained on the
+    corpora of Fuentes-Martínez et al.\ alone, it more than halved the best published aligned error rate on
+    Solesmes, 9.9\,\% against 21.0\,\%. On 200 staves of five manuscripts it had not seen, its pitch error fell
+    from 24.9\,\% to 1.3\,\% as more chant, of other sources, was added to its training; trained also on images of
+    several staves, it reads whole pages. Its code is published under the Apache License 2.0; its weights are
+    not published, and the author says that, if they are, it will be under CC BY-NC 4.0, the licence of the corpora
+    it learned from.
+\end{itemize}
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{38mm}LP{20mm}@{}}
+    \toprule
+    Work & What it reads & Weights\\
+    \midrule
+    Martinez-Sevilla et al.\ (2023) & notes and words of chant, aligned, in one output & ---\\
+    Hartelt, Eipert and Puppe (2024) & chants in square notation: stave lines, layout, symbols, text, syllables and
+    their alignment, in stages & ---\\
+    Fuentes-Martínez et al.\ (2026) & the four corpora of chant: separate readers aligned afterwards, and models
+    writing the aligned sequence & ---\\
+    Villarreal, Sánchez and Parres (2026) & whole pages of music of the late Middle Ages and early Renaissance, notes
+    and words & ---\\
+    Klugseder (2026) & staves and whole pages of chant, as GABC & not published\\
+    \bottomrule
+  \end{tabularx}
+  \caption{Published work that reads the notes and the words of vocal music together, all of it on plainchant or
+  early music (a dash: not known to this Companion).}
+  \label{tab:voicemodels}
+\end{table}
+
+\subsection{Why plainchant first}
+
+Plainchant is the easiest vocal music to read with its words: one voice on one stave, no chords, and a syllable
+under each group of notes. Its texts are mostly known, from the liturgy, so that a language model has much to go
+on. And large collections of it are digitised and catalogued. Opera, choral music and song are harder in every one
+of these ways: several voices on a page, each with its words, at different times; the words of a song squeezed
+between the voice and the piano; a translation under the original; texts in many languages, most of them not known
+in advance; and pages far longer than one stave of chant. They are also the repertoires in which the voice matters
+most; for them there is Audiveris, which reads by rules, and no model that has learned to read the notes and the
+words together has yet been published.
+
+\section{Reading the words of a score}
+\label{sec:readingwords}
+
+The words under the notes are lines of text, and the sister package Seshat reads lines of text. A score with words
+can therefore be read in the first of the two ways above, the notes by a reader of music and the words by a reader
+of text, and each syllable then tied to the note above it by its place on the line: the middle of a syllable stands
+under the head of its note, or under the first of the notes of its melisma. Audiveris works in this way, with
+Tesseract as its reader of text. Hathor does not; it is a way open to a user of both packages, with what
+Fuentes-Martínez et al.\ found about it: the best reading of each part, and a weaker alignment.
+
+The words of a score are not ordinary text for a reader of text:
+
+\begin{itemize}
+  \item A word is cut into syllables, spread across the line with hyphens and spaces between them, so that a model
+    trained on prose sees \emph{cau - se} where it expects \emph{cause}; a dictionary or a language model has to
+    join the syllables before it can help.
+  \item The lines of words lie between staves, close to note heads, stems, beams and dynamics, which a reader of
+    text must ignore; a translation in italics lies under the original.
+  \item Under a choir in open score every voice has its line, and the lines are often the same words, shifted in
+    time, which can be used to check one reading against another.
+  \item An extender, a hyphen or an elision's curve is part of the alignment, not a letter: the reader of text has
+    to report where each stands, not only what it is.
+\end{itemize}
+
+\section{What the words make possible}
+\label{sec:voiceuses}
+
+\begin{itemize}
+  \item \textbf{A part to sing from.} A singer's part with its words, in any key, printed or followed on a screen;
+    a choir's line played alone, as Chapter~\ref{chap:reading} describes, now with the words under it.
+  \item \textbf{Search by words.} Every setting of a text in a collection, the \emph{Ave Maria}, a psalm or a poem
+    of Goethe, found by its words as well as by its melody (Chapter~\ref{chap:archive},
+    Section~\ref{sec:melodysearch}).
+  \item \textbf{Text and music together.} How composers set stressed syllables on strong beats, how two settings
+    of one poem differ, which notes a syllable is given: questions that need the words and the notes tied to each
+    other, not the one without the other.
+  \item \textbf{Plainchant.} A chant whose text has been read can be found in the catalogues of chant by its first
+    words, and compared with the other sources of the same chant.
+\end{itemize}
+
+
 \chapter{Fine-tuning}
 \label{chap:finetuning}
 
@@ -3219,11 +3580,16 @@ data-centric synthetic training. arXiv preprint. \nmdoi{10.48550/arXiv.2605.1083
 \nmref{fornes2012}{Fornés, A., Dutta, A., Gordo, A. and Lladós, J. (2012). CVC-MUSCIMA: a ground truth of
 handwritten music score images for writer identification and staff removal. \emph{International Journal on Document
 Analysis and Recognition (IJDAR)}, 15(3), 243--251. \nmdoi{10.1007/s10032-011-0168-2}}
+\nmref{FRMRC2026a}{Fuentes-Martínez, E., Ríos-Vila, A., Martinez-Sevilla, J. C., Rizo, D. and Calvo-Zaragoza, J.
+(2026). Aligned music notation and lyrics transcription. \emph{Pattern Recognition}, 170, 112094.
+\nmdoi{10.1016/j.patcog.2025.112094}}
 \nmref{gallego2017}{Gallego, A.-J. and Calvo-Zaragoza, J. (2017). Staff-line removal with selectional auto-encoders.
 \emph{Expert Systems with Applications}, 89, 138--148. \nmdoi{10.1016/j.eswa.2017.07.002}}
 \nmref{hajic2017}{Hajič, J., Jr. and Pecina, P. (2017). The MUSCIMA++ dataset for handwritten optical music
 recognition. \emph{2017 14th IAPR International Conference on Document Analysis and Recognition (ICDAR)}, 39--46.
 \nmdoi{10.1109/ICDAR.2017.16}}
+\nmref{HEP2024a}{Hartelt, A., Eipert, T. and Puppe, F. (2024). Optical medieval music recognition: a complete
+pipeline for historic chants. \emph{Applied Sciences}, 14(16), 7355. \nmdoi{10.3390/app14167355}}
 \nmref{he2016}{He, K., Zhang, X., Ren, S. and Sun, J. (2016). Deep residual learning for image recognition.
 \emph{2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 770--778. \nmdoi{10.1109/CVPR.2016.90}}
 \nmref{he2022}{He, K., Chen, X., Xie, S., Li, Y., Dollár, P. and Girshick, R. (2022). Masked autoencoders are
@@ -3237,6 +3603,8 @@ networks. \emph{2017 IEEE Conference on Computer Vision and Pattern Recognition 
 \nmdoi{10.1109/CVPR.2017.243}}
 \nmref{huron2002}{Huron, D. (2002). Music information processing using the Humdrum Toolkit: concepts, examples, and
 lessons. \emph{Computer Music Journal}, 26(2), 11--26. \nmdoi{10.1162/014892602760137158}}
+\nmref{Klu2026a}{Klugseder, R. (2026). LightOnOCR for AMNLT: reading chant notation and lyrics in one pass, from
+single staves to whole pages. arXiv preprint. \href{https://doi.org/10.48550/arXiv.2611.28094}{\color{accent}doi:10.48550/\allowbreak arXiv.2611.28094}}
 \nmref{kurek2026}{Kurek, D. and Hajič, J., Jr. (2026). Towards a foundational model for recognising diastematic
 Gregorian notation. arXiv preprint. \href{https://doi.org/10.48550/arXiv.2606.31454}{\color{accent}doi:10.48550/\allowbreak arXiv.2606.31454}}
 \nmref{lewis2020}{Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttler, H., Lewis, M.,
@@ -3254,6 +3622,9 @@ sheet music into MusicXML. Software, commit 59b18cc of 16 December 2026, AGPL-3.
 \nmref{long2025}{Long, P., Novack, Z., Berg-Kirkpatrick, T. and McAuley, J. (2025). PDMX: a large-scale public domain
 MusicXML dataset for symbolic music processing. \emph{ICASSP 2025 -- 2025 IEEE International Conference on Acoustics,
 Speech and Signal Processing}, 1--5. \nmdoi{10.1109/ICASSP49660.2025.10890217}}
+\nmref{MRCC2023a}{Martinez-Sevilla, J. C., Ríos-Vila, A., Castellanos, F. J. and Calvo-Zaragoza, J. (2023). A holistic
+approach for aligned music and lyrics transcription. \emph{Document Analysis and Recognition -- ICDAR 2023}, Lecture
+Notes in Computer Science, 185--201. \href{https://doi.org/10.1007/978-3-031-41676-7_11}{\color{accent}doi:10.1007/\allowbreak 978-3-031-41676-7\_11}}
 \nmref{martinezsevilla2024}{Martinez-Sevilla, J. C., Rizo, D. and Calvo-Zaragoza, J. (2024). Towards universal
 optical music recognition: a case study on notation types. \emph{Proceedings of the 25th International Society for
 Music Information Retrieval Conference (ISMIR 2024)}, 914--921. \nmdoi{10.5281/zenodo.14877479}}
@@ -3317,6 +3688,9 @@ in Western notation. arXiv preprint, under review. \nmdoi{10.48550/arXiv.2605.18
 \nmref{vaswani2017}{Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł. and Polosukhin, I.
 (2017). Attention is all you need. \emph{Advances in Neural Information Processing Systems 30 (NeurIPS 2017)}.
 \nmdoi{10.48550/arXiv.1706.03762}}
+\nmref{VSP2026a}{Villarreal, M., Sánchez, J. A. and Parres, D. (2026). Full-page recognition and alignment of
+historical musical documents. \emph{International Journal on Document Analysis and Recognition}, 29(2), 659--674.
+\nmdoi{10.1007/s10032-026-00574-w}}
 \nmref{yang2025}{Yang, G., Ebert, V., Tamer, N. C., Zheng, B. S., Pozzobon, L. A. and Smith, N. A. (2025). LEGATO:
 large-scale end-to-end generalizable approach to typeset OMR. \emph{International Conference on Learning
 Representations (ICLR 2026)}. \nmdoi{10.48550/arXiv.2506.19065}}

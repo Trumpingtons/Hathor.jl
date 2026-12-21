@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0">
+  <part-list>
+    <score-part id="P1"><part-name>Voice</part-name></score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>1</divisions>
+        <key><fifths>0</fifths></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+        <clef><sign>G</sign><line>2</line></clef>
+      </attributes>
+      <note>
+        <pitch><step>C</step><octave>4</octave></pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <lyric number="1"><syllabic>single</syllabic><text xml:lang="fr">Ah!</text></lyric>
+        <lyric number="2"><syllabic>begin</syllabic><text xml:lang="en">Twin</text></lyric>
+      </note>
+      <note>
+        <pitch><step>C</step><octave>4</octave></pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <lyric number="1"><syllabic>single</syllabic><text xml:lang="fr">vous</text></lyric>
+        <lyric number="2"><syllabic>end</syllabic><text xml:lang="en">kle,</text></lyric>
+      </note>
+      <note>
+        <pitch><step>G</step><octave>4</octave></pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <lyric number="1"><syllabic>begin</syllabic><text xml:lang="fr">di</text></lyric>
+        <lyric number="2"><syllabic>begin</syllabic><text xml:lang="en">twin</text></lyric>
+      </note>
+      <note>
+        <pitch><step>G</step><octave>4</octave></pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <lyric number="1"><syllabic>middle</syllabic><text xml:lang="fr">rai</text></lyric>
+        <lyric number="2"><syllabic>end</syllabic><text xml:lang="en">kle,</text></lyric>
+      </note>
+    </measure>
+    <measure number="2">
+      <note>
+        <pitch><step>A</step><octave>4</octave></pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <lyric number="1"><syllabic>end</syllabic><text xml:lang="fr">je,</text></lyric>
+        <lyric number="2"><syllabic>begin</syllabic><text xml:lang="en">lit</text></lyric>
+      </note>
+      <note>
+        <pitch><step>A</step><octave>4</octave></pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <lyric number="1"><syllabic>begin</syllabic><text xml:lang="fr">ma</text></lyric>
+        <lyric number="2"><syllabic>end</syllabic><text xml:lang="en">tle</text></lyric>
+      </note>
+      <note>
+        <pitch><step>G</step><octave>4</octave></pitch>
+        <duration>2</duration>
+        <type>half</type>
+        <lyric number="1"><syllabic>end</syllabic><text xml:lang="fr">man,</text></lyric>
+        <lyric number="2"><syllabic>single</syllabic><text xml:lang="en">star,</text></lyric>
+      </note>
+    </measure>
+    <measure number="3">
+      <note>
+        <pitch><step>F</step><octave>4</octave></pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <lyric number="1"><syllabic>single</syllabic><text xml:lang="fr">ce</text></lyric>
+        <lyric number="2"><syllabic>single</syllabic><text xml:lang="en">how</text></lyric>
+      </note>
+      <note>
+        <pitch><step>F</step><octave>4</octave></pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <lyric number="1"><syllabic>single</syllabic><text xml:lang="fr">qui</text></lyric>
+        <lyric number="2"><syllabic>single</syllabic><text xml:lang="en">I</text></lyric>
+      </note>
+      <note>
+        <pitch><step>E</step><octave>4</octave></pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <lyric number="1"><syllabic>begin</syllabic><text xml:lang="fr">cau</text></lyric>
+        <lyric number="2"><syllabic>begin</syllabic><text xml:lang="en">won</text></lyric>
+      </note>
+      <note>
+        <pitch><step>E</step><octave>4</octave></pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <lyric number="1"><syllabic>end</syllabic><text xml:lang="fr">se</text></lyric>
+        <lyric number="2"><syllabic>end</syllabic><text xml:lang="en">der</text></lyric>
+      </note>
+    </measure>
+    <measure number="4">
+      <note>
+        <pitch><step>D</step><octave>4</octave></pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <lyric number="1"><syllabic>single</syllabic><text xml:lang="fr">mon</text></lyric>
+        <lyric number="2"><syllabic>single</syllabic><text xml:lang="en">what</text></lyric>
+      </note>
+      <note>
+        <pitch><step>D</step><octave>4</octave></pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <lyric number="1"><syllabic>begin</syllabic><text xml:lang="fr">tour</text></lyric>
+        <lyric number="2"><syllabic>single</syllabic><text xml:lang="en">you</text></lyric>
+      </note>
+      <note>
+        <pitch><step>C</step><octave>4</octave></pitch>
+        <duration>2</duration>
+        <type>half</type>
+        <lyric number="1"><syllabic>end</syllabic><text xml:lang="fr">ment?</text></lyric>
+        <lyric number="2"><syllabic>single</syllabic><text xml:lang="en">are!</text></lyric>
+      </note>
+      <barline location="right"><bar-style>light-heavy</bar-style></barline>
+    </measure>
+  </part>
+</score-partwise>
