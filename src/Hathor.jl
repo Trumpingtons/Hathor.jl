@@ -36,7 +36,7 @@ export homr_voices, homr_remove_duplicated_symbols, homr_restore_triplets
 export homr_music_xml, write_homr_music_xml, homr_last_time_signatures, homr_parts_with_lower_staff
 export PageStave, PageNote, NotedPage, NoteReader, read_notes, music_xml_page_notes, monotone_match, place_on_heads, HomrNoteReader
 export TextBand, LineFinder, find_text_lines, StaveBandFinder, ReadBand, character_columns, read_bands
-export Syllable, LyricState, LyricRules, LYRIC_STEPS, cut_syllables!, keep_lyric_lines!, assign_staves!, number_verses!, tie_syllables!, apply_lyric_rules
+export Syllable, LyricState, LyricRules, LYRIC_STEPS, cut_syllables!, keep_lyric_lines!, assign_staves!, number_verses!, tie_syllables!, split_words!, hyphenate, apply_lyric_rules
 export LyricsReading, read_lyrics, lyrics_music_xml, write_lyrics_music_xml
 
 include("primus.jl")

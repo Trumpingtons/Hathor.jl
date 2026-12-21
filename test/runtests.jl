@@ -479,6 +479,29 @@ const KERN_TEST_SCORE = """<?xml version="1.0" encoding="UTF-8"?>
 			@test [s.note for s in tie_syllables!(state, LyricRules().parameters).syllables] == [1, 2, 4]
 		end
 
+		# words cut by their vowels, as a German or Italian score prints them under the notes; "ch" never cut, "gr" an
+		# onset, and the comma of "Herzen," staying with its last syllable
+		parameters = LyricRules().parameters
+		@test [hyphenate(w, parameters) for w in ("schönen", "Knospen", "sprangen", "Herzen,", "Lachen", "Allegro")] ==
+			[["schö", "nen"], ["Knos", "pen"], ["spran", "gen"], ["Her", "zen,"], ["La", "chen"], ["Al", "le", "gro"]]
+		# Liang's patterns of the TeXbook (Appendix H) cut "hyphenation" into hy-phen-ation
+		patterns = tempname()
+		write(patterns, join(["hy3ph", "he2n", "hena4", "hen5at", "1na", "n2at", "1tio", "2io", "o2n"], "\n"))
+		@test hyphenate("hyphenation", merge(parameters, Dict("hyphenation_patterns" => patterns))) == ["hy", "phen", "ation"]
+		rm(patterns)
+
+		# "schönen" printed whole from 180 to 320 and tied to the note at 300, the note at 200 left free under it: cut into
+		# schö (its 4 of 7 characters, 180 to 260) on the note at 200 and nen on the note at 300; not when the note at 200
+		# is under a slur, a melisma of "Im"
+		split = map((false, true)) do slurred
+			page = NotedPage("", "", [stave], [quarter(i, 100.0i, i == 2 && slurred) for i in 1:3])
+			state = LyricState(page, [line], [Syllable("Im", :single, false, 1, 1, 90.0, 110.0, 0.9, 1, 1),
+				Syllable("schönen", :single, false, 1, 1, 180.0, 320.0, 0.9, 1, 3)], [true], [1], [1])
+			[(s.text, s.syllabic, s.note, s.left, s.right) for s in split_words!(state, parameters).syllables]
+		end
+		@test split == ([("Im", :single, 1, 90.0, 110.0), ("schö", :begin, 2, 180.0, 260.0), ("nen", :end, 3, 260.0, 320.0)],
+			[("Im", :single, 1, 90.0, 110.0), ("schönen", :single, 3, 180.0, 320.0)])
+
 		# a lyric of verse 2 with its extender put after the note's notations and before its <play>
 		one = """<?xml version="1.0" encoding="UTF-8"?>
 		<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Voice</part-name></score-part></part-list>

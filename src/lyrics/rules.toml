@@ -29,3 +29,16 @@ extenders = "_—"
 # under a slur begun on an earlier note, which a new syllable seldom starts on
 unplaced_cost = 3.0
 slur_cost = 1.0
+
+# A word printed whole under several notes is cut into its syllables when free notes lie under it, within this many
+# units of its ends
+split_reach = 0.5
+
+# How words are cut into syllables: by the hyphenation patterns of TeX in this file (hyph-utf8's hyph-LANG.pat.txt,
+# for instance hyph-de-1996.pat.txt for German), or, when it is empty, by their vowels: each run of vowels a syllable,
+# one consonant between two going with the vowel after it, more cut before the last, or before the last two when they
+# are one of the onsets; a cluster counts as one consonant
+hyphenation_patterns = ""
+vowels = "aeiouyàáâãäåæèéêëìíîïòóôõöøœùúûüýÿ"
+clusters = ["sch", "ch", "ck", "ph", "rh", "th", "qu", "gn"]
+onsets = ["bl", "br", "cl", "cr", "dr", "fl", "fr", "gl", "gr", "pl", "pr", "tr"]

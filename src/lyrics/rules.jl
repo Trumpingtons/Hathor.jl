@@ -56,7 +56,8 @@ LyricState(page::NotedPage, lines::Vector{ReadBand}) =
 The lyric rules: their numbers (`parameters`), read from the TOML `file`, and their `steps`, pairs of a name and a
 function `f(state::LyricState, parameters::Dict)` called in order, each changing `state`. The default steps,
 [`LYRIC_STEPS`](@ref): `:syllables` ([`cut_syllables!`](@ref)), `:lyric_lines` ([`keep_lyric_lines!`](@ref)),
-`:staves` ([`assign_staves!`](@ref)), `:verses` ([`number_verses!`](@ref)) and `:notes` ([`tie_syllables!`](@ref)). A
+`:staves` ([`assign_staves!`](@ref)), `:verses` ([`number_verses!`](@ref)), `:notes` ([`tie_syllables!`](@ref)) and
+`:split_words` ([`split_words!`](@ref)). A
 step is replaced by giving a vector with another function under its name, and removed by leaving it out.
 """
 struct LyricRules
@@ -210,6 +211,10 @@ function number_verses!(state::LyricState, parameters::Dict)
 	state
 end
 
+# The notes of a stave that can take a syllable: those that sound, not a chord's later notes, grace notes or the ends of ties
+lyric_notes(page::NotedPage, s::PageStave) = [i for i in eachindex(page.notes) if (n = page.notes[i]; n.part == s.part &&
+	n.system == s.system && n.staff == s.staff && !n.rest && !n.chord && !n.grace && !n.tied)]
+
 """
 	tie_syllables!(state, parameters)
 
@@ -228,8 +233,7 @@ function tie_syllables!(state::LyricState, parameters::Dict)
 		s = page.staves[k]
 		mine = [i for i in eachindex(state.syllables) if state.syllables[i].band == b]
 		sort!(mine; by = i -> centre(state.syllables[i]))
-		notes = [i for i in eachindex(page.notes) if (n = page.notes[i]; n.part == s.part && n.system == s.system &&
-			n.staff == s.staff && !n.rest && !n.chord && !n.grace && !n.tied)]
+		notes = lyric_notes(page, s)
 		isempty(notes) && continue
 		if all(i -> !isnan(page.notes[i].x), notes)
 			sort!(notes; by = i -> page.notes[i].x)
@@ -249,13 +253,156 @@ function tie_syllables!(state::LyricState, parameters::Dict)
 	state
 end
 
+const HYPHENATION_PATTERNS = Dict{String, Dict{String, Vector{Int}}}()
+
+# The patterns of a file of TeX's hyphenation patterns (hyph-utf8's .pat.txt), each its letters and the numbers between
+# them, read once
+function hyphenation_patterns(file::AbstractString)
+	get!(HYPHENATION_PATTERNS, abspath(file)) do
+		patterns = Dict{String, Vector{Int}}()
+		for pattern in split(read(file, String))
+			letters, numbers = Char[], [0]
+			for c in pattern
+				if isdigit(c)
+					numbers[end] = c - '0'
+				else
+					push!(letters, c)
+					push!(numbers, 0)
+				end
+			end
+			patterns[String(letters)] = numbers
+		end
+		patterns
+	end
+end
+
+# The places a word may be cut by Liang's patterns: after each letter whose greatest number is odd
+function pattern_cuts(letters::Vector{Char}, patterns::Dict{String, Vector{Int}})
+	word = vcat('.', letters, '.')
+	points = zeros(Int, length(word) + 1)
+	for i in eachindex(word), j in i:length(word)
+		numbers = get(patterns, String(word[i:j]), nothing)
+		numbers === nothing && continue
+		for (k, v) in enumerate(numbers)
+			points[i + k - 1] = max(points[i + k - 1], v)
+		end
+	end
+	# points[k + 1] lies between letters k - 1 and k of the word, the dot first
+	[k for k in 1:length(letters) - 1 if isodd(points[k + 2])]
+end
+
+# The places a word may be cut by its vowels: each run of `vowels` is a syllable's nucleus, the consonants between two
+# nuclei cut before their last (one consonant goes with the vowel after it), or before their last two when those are
+# one of `onsets`; a group of `clusters` counts as one consonant and is never cut
+function vowel_cuts(letters::Vector{Char}, parameters::Dict)
+	vowels = Set(collect(parameters["vowels"]))
+	clusters = sort([collect(c) for c in parameters["clusters"]]; by = length, rev = true)
+	onsets = Set(String.(parameters["onsets"]))
+	# the letters in units, each a cluster or a letter, with whether it is a vowel and where it starts
+	units = Tuple{Int, Int, Bool}[]
+	k = 1
+	while k <= length(letters)
+		c = findfirst(c -> k + length(c) - 1 <= length(letters) && letters[k:k + length(c) - 1] == c, clusters)
+		n = c === nothing ? 1 : length(clusters[c])
+		push!(units, (k, n, n == 1 && letters[k] in vowels))
+		k += n
+	end
+	cuts = Int[]
+	nuclei = [u for u in eachindex(units) if units[u][3] && (u == 1 || !units[u - 1][3])]
+	for (a, b) in zip(nuclei, nuclei[2:end])
+		# the consonants between the end of nucleus a and nucleus b
+		first_consonant = findnext(u -> !units[u][3], eachindex(units), a)
+		(first_consonant === nothing || first_consonant >= b) && continue
+		consonants = first_consonant:b - 1
+		cut = last(consonants)
+		if length(consonants) >= 2
+			pair = String(letters[units[cut - 1][1]:units[cut][1] + units[cut][2] - 1])
+			pair in onsets && (cut -= 1)
+		end
+		push!(cuts, units[cut][1] - 1)
+	end
+	cuts
+end
+
+"""
+	hyphenate(word, parameters) -> Vector{String}
+
+The syllables of `word`: cut by the hyphenation patterns of TeX in the file `hyphenation_patterns` names (Liang's
+method), or, when it names none, by its vowels (`vowels`, `clusters`, `onsets`). Marks before the first letter and after
+the last stay with the first and last syllables.
+"""
+function hyphenate(word::AbstractString, parameters::Dict)
+	characters = collect(word)
+	first_letter, last_letter = findfirst(isletter, characters), findlast(isletter, characters)
+	first_letter === nothing && return [String(word)]
+	letters = lowercase.(characters[first_letter:last_letter])
+	file = parameters["hyphenation_patterns"]
+	cuts = isempty(file) ? vowel_cuts(letters, parameters) : pattern_cuts(letters, hyphenation_patterns(file))
+	bounds = vcat(0, cuts, length(letters))
+	pieces = [String(characters[first_letter + bounds[p]:first_letter + bounds[p + 1] - 1]) for p in 1:length(bounds) - 1]
+	pieces[1] = String(characters[1:first_letter - 1]) * pieces[1]
+	pieces[end] *= String(characters[last_letter + 1:end])
+	pieces
+end
+
+"""
+	split_words!(state, parameters)
+
+A word printed whole under several notes, as an engraver squeezes it without its hyphens: when notes that took no
+syllable lie under a syllable, within `split_reach` units of its ends and between the notes of the syllables before and
+after it, and are not under a slur begun earlier (a melisma), the syllable is cut by [`hyphenate`](@ref) into as many
+syllables as it has, if they are no more than the notes, and these are tied to the notes by their places, each spanning
+its share of the syllable's characters. Only for notes placed on the image.
+"""
+function split_words!(state::LyricState, parameters::Dict)
+	page, reach = state.page, parameters["split_reach"]
+	taken = Set(s.note for s in state.syllables if s.note != 0)
+	replaced = Dict{Int, Vector{Syllable}}()
+	for b in eachindex(state.lines)
+		k = state.stave[b]
+		(k == 0 || !state.lyrics[b]) && continue
+		stave = page.staves[k]
+		notes = lyric_notes(page, stave)
+		(isempty(notes) || any(i -> isnan(page.notes[i].x), notes)) && continue
+		mine = sort([i for i in eachindex(state.syllables) if state.syllables[i].band == b && state.syllables[i].note != 0];
+			by = i -> page.notes[state.syllables[i].note].x)
+		for (m, i) in enumerate(mine)
+			s = state.syllables[i]
+			low = m == 1 ? -Inf : page.notes[state.syllables[mine[m - 1]].note].x
+			high = m == length(mine) ? Inf : page.notes[state.syllables[mine[m + 1]].note].x
+			free = [j for j in notes if !(j in taken) && !page.notes[j].slurred && low < page.notes[j].x < high &&
+				s.left - reach * stave.unit <= page.notes[j].x <= s.right + reach * stave.unit]
+			isempty(free) && continue
+			pieces = hyphenate(s.text, parameters)
+			group = sort(vcat(s.note, free); by = j -> page.notes[j].x)
+			2 <= length(pieces) <= length(group) || continue
+			# each piece's share of the syllable's width, by its characters
+			counts = length.(pieces)
+			ends = s.left .+ (s.right - s.left) .* cumsum(counts) ./ sum(counts)
+			starts = vcat(s.left, ends[1:end - 1])
+			# every piece takes a note: a skip costs more than any match, and there are no more pieces than notes
+			matched = monotone_match(length(pieces), length(group),
+				(p, c) -> abs((starts[p] + ends[p]) / 2 - page.notes[group[c]].x) / stave.unit, 1.0e6)
+			before = s.syllabic in (:middle, :end)
+			after = s.syllabic in (:begin, :middle)
+			replaced[i] = [Syllable(pieces[p], (p > 1 || before) ? ((p < length(pieces) || after) ? :middle : :end) :
+					((p < length(pieces) || after) ? :begin : :single), p == length(pieces) && s.extender, s.verse, s.band,
+				starts[p], ends[p], s.confidence, s.stave, group[matched[p]]) for p in eachindex(pieces)]
+			union!(taken, group[matched])
+		end
+	end
+	state.syllables = reduce(vcat, [get(replaced, i, [state.syllables[i]]) for i in eachindex(state.syllables)]; init = Syllable[])
+	state
+end
+
 """
 	LYRIC_STEPS
 
-The default steps of [`LyricRules`](@ref), in order: `:syllables`, `:lyric_lines`, `:staves`, `:verses` and `:notes`.
+The default steps of [`LyricRules`](@ref), in order: `:syllables`, `:lyric_lines`, `:staves`, `:verses`, `:notes` and
+`:split_words`.
 """
 const LYRIC_STEPS = Pair{Symbol, Function}[:syllables => cut_syllables!, :lyric_lines => keep_lyric_lines!,
-	:staves => assign_staves!, :verses => number_verses!, :notes => tie_syllables!]
+	:staves => assign_staves!, :verses => number_verses!, :notes => tie_syllables!, :split_words => split_words!]
 
 """
 	apply_lyric_rules(rules, page, lines) -> LyricState
