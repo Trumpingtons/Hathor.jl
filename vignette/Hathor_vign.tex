@@ -17,6 +17,7 @@
 \usepackage{amssymb}
 \usepackage{graphicx}
 \usepackage{fancyvrb}
+\usepackage{longtable}
 \usetikzlibrary{arrows.meta,positioning,calc}
 
 \newcolumntype{R}{>{\raggedleft\arraybackslash}X}
@@ -350,6 +351,75 @@ finished and no live beam can beat them. Before either search, Transcoda's score
 penalty} of \nmcite{keskar2019}{Keskar et al. (2019)}: the score $s$ of every token already written becomes $s/\rho$ if
 positive and $s\rho$ if negative, $\rho = 1.1$, a nudge against the loops to which autoregressive readers of repetitive
 text are prone.
+
+\subsection{Layers and activations}
+\label{sec:layers}
+
+Table~\ref{tab:layers} lists the layers and activations Hathor computes, with the models that use each, beside those
+of Seshat, whose code Hathor reads its weights and computes its LSTMs with. The list also takes in the layers and
+activations of RTNeural (\nmcite{chowdhury2021}{Chowdhury, 2021}), a small engine written in C++ that runs neural
+networks in real time, made for audio, and says which of them it runs. In the table, Kraken stands for the models Kraken runs in VGSL, BLLA among them.
+
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{40mm}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-54mm-6\tabcolsep)*55/100\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-54mm-6\tabcolsep)*45/100\relax}>{\raggedright\arraybackslash}p{14mm}@{}}
+\caption{The layers and activations Seshat and Hathor compute, with the models that use each, and those RTNeural
+runs. A dash marks one a package does not compute.}\label{tab:layers}\\
+\toprule
+\textbf{Layer or activation} & \textbf{Seshat} & \textbf{Hathor} & \textbf{RTNeural} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Layer or activation} & \textbf{Seshat} & \textbf{Hathor} & \textbf{RTNeural} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\multicolumn{4}{@{}l}{\emph{Layers}} \\
+Dense (fully connected) & All models & All models & Yes \\
+Dense, in 8-bit integers & -- & homr & -- \\
+Convolution, one-dimensional & -- & -- & Yes \\
+Convolution, two-dimensional & All models & All models & Yes \\
+Depthwise convolution & PP-OCRv5, PP-OCRv6, PP-DocLayoutV4, RTMDet & SMT, YOLO, Transcoda, homr & -- \\
+Transposed convolution & PP-OCRv6 detection & -- & -- \\
+Dilated convolution & PP-DocLayoutV4 & -- & -- \\
+Max pooling & Kraken, PyLaia, Rabus's CRNNs, Tesseract, PP-OCRv6, PP-DocLayoutV4, RTMDet & YOLO, homr, Ricordi,
+  staff-line removal & Yes \\
+Average pooling & PyLaia, PP-OCRv5, PP-OCRv6 & Ricordi & -- \\
+Upsampling & Kraken (BLLA), PP-OCRv6 detection, PP-DocLayoutV4, RTMDet & YOLO, homr, staff-line removal & -- \\
+Batch normalisation, one-dimensional & -- & -- & Yes \\
+Batch normalisation, two-dimensional & PyLaia, Rabus's CRNNs, PP-OCRv5, PP-OCRv6, PP-OCRv6 detection, PP-DocLayoutV4,
+  RTMDet & YOLO, Zeus, homr, Ricordi & Yes \\
+Group normalisation & Kraken & -- & -- \\
+Layer normalisation & PP-OCRv5, PP-OCRv6, PP-DocLayoutV4, PARSeq, TrOCR, PaddleOCR-VL & SMT, Transcoda, homr & -- \\
+Root mean square normalisation & PaddleOCR-VL & -- & -- \\
+Long short-term memory (LSTM), one direction & Tesseract & Zeus & Yes \\
+Long short-term memory (LSTM), both directions & Kraken, PyLaia, Rabus's CRNNs & Zeus & -- \\
+Gated recurrent unit (GRU) & -- & -- & Yes \\
+Attention, scaled dot-product & PP-OCRv5, PP-OCRv6, PP-DocLayoutV4, PARSeq, TrOCR, PaddleOCR-VL & SMT, YOLO,
+  Transcoda, homr & -- \\
+Attention, additive & -- & Zeus & -- \\
+Deformable attention & PP-DocLayoutV4 & -- & -- \\
+Squeeze-and-excitation & PP-OCRv5, PP-OCRv6, RTMDet & -- & -- \\
+Embedding of tokens & PARSeq, TrOCR, PaddleOCR-VL & SMT, Transcoda, Zeus, homr & -- \\
+Rotary positions & TrOCR (DINOv3 encoders), PaddleOCR-VL & Transcoda & -- \\
+\multicolumn{4}{@{}l}{\emph{Activations}} \\
+Rectified linear unit (ReLU) & Kraken, PyLaia, Tesseract, PP-OCRv5, PP-OCRv6, PP-OCRv6 detection, PP-DocLayoutV4 &
+  SMT, Zeus, homr, Ricordi, staff-line removal & Yes \\
+Leaky ReLU & PyLaia, Rabus's CRNNs & -- & -- \\
+Parametric ReLU (PReLU) & -- & -- & Yes \\
+Exponential linear unit (ELU) & -- & -- & Yes \\
+Gaussian error linear unit (GELU) & PP-OCRv6, PP-DocLayoutV4, PARSeq, TrOCR, PaddleOCR-VL & SMT, Transcoda, homr & -- \\
+Sigmoid linear unit (SiLU) & PP-OCRv5, PP-OCRv6, PP-DocLayoutV4, RTMDet & YOLO & -- \\
+Gated linear unit of SiLU (SwiGLU) & TrOCR (DINOv2 and DINOv3 encoders), PaddleOCR-VL & -- & -- \\
+Gated linear unit of GELU (GEGLU) & -- & homr & -- \\
+Hard swish & PP-OCRv5 & -- & -- \\
+Hard sigmoid & PP-OCRv5, PP-OCRv6, RTMDet & -- & -- \\
+Hyperbolic tangent (tanh) & Kraken, PyLaia, Rabus's CRNNs, Tesseract & Zeus & Yes \\
+Sigmoid & Kraken, PyLaia, Rabus's CRNNs, Tesseract, PP-OCRv6 detection, PP-DocLayoutV4, RTMDet & YOLO, Zeus, homr,
+  staff-line removal & Yes \\
+Softmax & Kraken, PyLaia, Rabus's CRNNs, Tesseract, PP-OCRv5, PP-OCRv6, PP-DocLayoutV4, PARSeq, TrOCR, PaddleOCR-VL &
+  SMT, YOLO, Transcoda, Zeus, homr, Ricordi & Yes \\
+\end{longtable}}
 
 \section{The Sheet Music Transformer, SMT++ and Jazzmus}
 \label{sec:smt}
@@ -761,6 +831,8 @@ align and translate. \emph{3rd International Conference on Learning Representati
 162--166. \nmdoi{10.1093/comjnl/24.2.162}}
 \nmref{calvozaragoza2018}{Calvo-Zaragoza, J. and Rizo, D. (2018). End-to-end neural optical music recognition of
 monophonic scores. \emph{Applied Sciences}, 8(4), 606. \nmdoi{10.3390/app8040606}}
+\nmref{chowdhury2021}{Chowdhury, J. (2021). RTNeural: fast neural inferencing for real-time systems. arXiv preprint.
+\nmdoi{10.48550/arXiv.2106.03037}}
 \nmref{dratschuk2026}{Dratschuk, D. and Swoboda, P. (2026). Transcoda: end-to-end zero-shot optical music recognition via
 data-centric synthetic training. arXiv preprint. \nmdoi{10.48550/arXiv.2605.10835}}
 \nmref{gallego2017}{Gallego, A.-J. and Calvo-Zaragoza, J. (2017). Staff-line removal with selectional auto-encoders.
@@ -770,7 +842,7 @@ data-centric synthetic training. arXiv preprint. \nmdoi{10.48550/arXiv.2605.1083
 \nmref{hochreiter1997}{Hochreiter, S. and Schmidhuber, J. (1997). Long short-term memory. \emph{Neural Computation}, 9(8), 1735--1780. \nmdoi{10.1162/neco.1997.9.8.1735}}
 \nmref{homr}{Liebhardt, C. and the homr contributors (2026). homr: optical music recognition of camera pictures of
 sheet music into MusicXML. Software, commit 59b18cc of 16 December 2026, AGPL-3.0; model weights CC BY-SA 4.0.
-\href{https://github.com/liebharc/homr}{\color{accent}github.com/liebharc/homr}}
+\href{https://github.com/liebharc/homr}{\color{pblue}github.com/liebharc/homr}}
 \nmref{huang2017}{Huang, G., Liu, Z., van der Maaten, L. and Weinberger, K. Q. (2017). Densely connected convolutional
 networks. \emph{2017 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2261--2269.
 \nmdoi{10.1109/CVPR.2017.243}}
@@ -795,16 +867,16 @@ Journal of Computer Vision}, 30(2), 79--116. \nmdoi{10.1023/A:1008045108935}}
 Information Retrieval Conference (ISMIR 2025)}. \nmdoi{10.48550/arXiv.2509.05329}}
 \nmref{mayer2024}{Mayer, J., Straka, M., Hajič, J., Jr. and Pecina, P. (2024). Practical end-to-end optical music recognition
 for pianoform music. \emph{Document Analysis and Recognition -- ICDAR 2024}, Lecture Notes in Computer Science, 55--73.
-\href{https://doi.org/10.1007/978-3-031-70552-6_4}{\color{accent}doi:10.1007/978-3-031-70552-6\_4}}
+\href{https://doi.org/10.1007/978-3-031-70552-6_4}{\color{pblue}doi:10.1007/978-3-031-70552-6\_4}}
 \nmref{riosvila2024}{Ríos-Vila, A., Calvo-Zaragoza, J. and Paquet, T. (2024). Sheet Music Transformer: end-to-end
 optical music recognition beyond monophonic transcription. \emph{Document Analysis and Recognition -- ICDAR 2024},
-Lecture Notes in Computer Science, 20--37. \href{https://doi.org/10.1007/978-3-031-70552-6_2}{\color{accent}doi:10.1007/978-3-031-70552-6\_2}}
+Lecture Notes in Computer Science, 20--37. \href{https://doi.org/10.1007/978-3-031-70552-6_2}{\color{pblue}doi:10.1007/978-3-031-70552-6\_2}}
 \nmref{riosvila2026}{Ríos-Vila, A., Calvo-Zaragoza, J., Rizo, D. and Paquet, T. (2026). End-to-end full-page optical music
 recognition for pianoform sheet music. \emph{International Journal of Computer Vision}, 134(2), 49.
 \nmdoi{10.1007/s11263-025-02654-6}}
 \nmref{ronneberger2015}{Ronneberger, O., Fischer, P. and Brox, T. (2015). U-Net: convolutional networks for
 biomedical image segmentation. \emph{Medical Image Computing and Computer-Assisted Intervention -- MICCAI 2015},
-Lecture Notes in Computer Science, 234--241. \href{https://doi.org/10.1007/978-3-319-24574-4_28}{\color{accent}doi:10.1007/978-3-319-24574-4\_28}}
+Lecture Notes in Computer Science, 234--241. \href{https://doi.org/10.1007/978-3-319-24574-4_28}{\color{pblue}doi:10.1007/978-3-319-24574-4\_28}}
 \nmref{simonetta2024}{Simonetta, F., Mondal, R., Ludovico, L. A. and Ntalampiras, S. (2024). Optical music
 recognition in manuscripts from the Ricordi Archive. \emph{Audio Mostly 2024 -- Explorations in Sonic Cultures},
 260--269. ACM. \nmdoi{10.1145/3678299.3678324}}
