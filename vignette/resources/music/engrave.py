@@ -29,10 +29,10 @@ def tune_mei():
         bars.append(f'      <measure n="{n}"{right}><staff n="1"><layer n="1">{notes}</layer></staff></measure>')
     return "\n".join([
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.0">',
+        '<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1">',
         '  <meiHead><fileDesc><titleStmt><title>Ah ! vous dirai-je, maman</title></titleStmt><pubStmt/></fileDesc></meiHead>',
         '  <music><body><mdiv><score>',
-        '    <scoreDef meter.count="4" meter.unit="4" key.sig="0">',
+        '    <scoreDef meter.count="4" meter.unit="4" keysig="0">',
         '      <staffGrp><staffDef n="1" lines="5" clef.shape="G" clef.line="2"/></staffGrp>',
         '    </scoreDef>',
         '    <section>',

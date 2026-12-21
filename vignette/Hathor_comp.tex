@@ -2903,7 +2903,7 @@ use the American ones (Table~\ref{tab:names}).
 This appendix shows the functions of Hathor met in this Companion, each with an example and what it printed. The
 examples were run in one Julia session, in the order given, with Hathor 0.1.4, Seshat 0.1.90 and Verovio.jl 0.1.5,
 on an Apple M4 with 10 cores, Julia on 10 threads; the measure of the Jazzmus reading was taken in a second session,
-from the reading saved. The lines that only print the results are left out of the code, and tables are printed a row to a line; where an
+from the reading saved, and the check of the tune's MEI in a third. The lines that only print the results are left out of the code, and tables are printed a row to a line; where an
 output is long, a line \texttt{...} marks what is left out. The functions take more
 settings than these examples use, each described in Julia's help (\texttt{?read\_score} in the REPL). The examples
 read the tune of Chapter~\ref{chap:score}, written in MusicXML and MEI, and the page of FP-GrandStaff of
@@ -2987,21 +2987,19 @@ MEI 5.1.
 m = mei_timeline("tune.mei")
 validate_mei("tune.mei")
 \end{Verbatim}
-\begin{fullwidth}
-\begin{Verbatim}[fontsize=\scriptsize]
+\begin{Verbatim}[fontsize=\footnotesize]
 14 rows
 1  1  1  1  note  0//1  1//1
 2  1  1  1  note  1//1  1//1
 3  1  1  1  note  2//1  1//1
 ...
-XMLSchemaError[line 2: Invalid attribute meiversion for element mei, line 5: Expecting element grpSym, got staffGrp,
-line 5: Expecting an element grpSym, got nothing, line 5: Invalid attribute key.sig for element scoreDef]
+XMLSchemaError[]
 \end{Verbatim}
-\end{fullwidth}
 
-The tune's file names MEI 5.0, and the schema of 5.1 accepts neither that version nor, in the file's \texttt{scoreDef},
-the attribute \texttt{key.sig} and a \texttt{staffGrp} where it expects a \texttt{grpSym}. Verovio reads it all the same, as Chapter~\ref{chap:score} shows: a file a program reads is
-not therefore valid, and a check against the schema is what says whether it is.
+The tune's file is valid MEI 5.1. A file written for another version fails the check even when a program reads it:
+the schema of 5.1 accepts only \texttt{meiversion="5.1"}, and names the key of a \texttt{scoreDef}
+\texttt{keysig}, where earlier versions wrote \texttt{key.sig}. A file a program reads is not therefore valid, and a
+check against the schema is what says whether it is.
 
 \section{The readers}
 
