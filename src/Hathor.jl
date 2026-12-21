@@ -25,6 +25,7 @@ export RicordiClassifier, RICORDI_MODELS, RICORDI_CLASSES, download_ricordi, loa
 export StaffLineRemover, download_staff_lines, load_staff_lines, remove_staff_lines
 export ONNXNetwork, download_music_xml_schema, validate_music_xml, music_xml_timeline, music_xml_midi, music_xml_kern
 export MEI_EVENTS, mei_timeline, download_mei_schema, validate_mei
+export kern_document, engrave, kern_mei
 export HOMR_MODELS, download_homr, HomrTransformer, HomrSymbol, load_homr_transformer, read_stave
 export HOMR_CLASSES, HomrSegnet, load_homr_segnet, segment_page, HomrPage, homr_page, HomrBox, HomrNotehead, HomrSymbols, homr_symbols, HomrStave, HomrStavePoint, homr_staves
 export HomrNote, HomrBarLine, homr_place_symbols!, HomrRelations, load_homr_relations, HomrSystem, homr_systems, homr_repair_systems
@@ -46,6 +47,7 @@ include("music_xml_timeline.jl")
 include("music_xml_midi.jl")
 include("music_xml_kern.jl")
 include("mei.jl")
+include("engrave.jl")
 include("opencv.jl")
 include("geometry.jl")
 

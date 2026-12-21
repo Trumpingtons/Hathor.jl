@@ -1,6 +1,6 @@
 name = "Hathor"
 uuid = "518ed302-6cf1-4545-ac67-3953a346a5d4"
-version = "0.1.3"
+version = "0.1.4"
 authors = ["Antonio Saragga Seabra"]
 
 [deps]
@@ -19,6 +19,12 @@ Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 Tar = "a4e569a6-e804-4fa4-b0f3-eef7a1d5b13e"
 XML2_jll = "02c8fc9c-b97f-50b9-bbe4-9be30ff0a78a"
 
+[weakdeps]
+Verovio = "505f46b4-e2ad-4f83-9a2a-eb1f69f8ea89"
+
+[extensions]
+HathorVerovioExt = "Verovio"
+
 [compat]
 CodecZlib = "0.7"
 Downloads = "1"
@@ -33,11 +39,13 @@ Seshat = "0.1.90"
 SpecialFunctions = "2"
 Statistics = "1.11.5"
 Tar = "1"
+Verovio = "0.1.5"
 XML2_jll = "2.13"
 julia = "1.10"
 
 [extras]
-Test = "8dfa591a-55c9-5ff9-9d77-2e53d9b6dbb5"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+Verovio = "505f46b4-e2ad-4f83-9a2a-eb1f69f8ea89"
 
 [targets]
-test = ["Test"]
+test = ["Test", "Verovio"]

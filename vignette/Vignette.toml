@@ -10,7 +10,7 @@ repository = "https://github.com/Trumpingtons/Hathor.jl"
 source = "Hathor_vign.tex"
 title = "Hathor: reading music scores in Julia"
 topic = "Optical Music Recognition"
-version = "0.1.3"
+version = "0.1.4"
 
 # The Companion: what a page of music holds and how a machine reads it, for a reader who has never studied music
 [[documents]]

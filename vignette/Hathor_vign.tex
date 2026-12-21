@@ -104,6 +104,8 @@ Table~\ref{tab:api} lists what it offers.
     \krn, as MIDI\\
     \fn{mei\_timeline}, \fn{validate\_mei}, \fn{validate\_music\_xml} & an MEI score in exact time; MEI and
     MusicXML checked against their schemas\\
+    \fn{kern\_document}, \fn{kern\_mei}, \fn{engrave} & a reading in \krn\ made one Humdrum document; in MEI; any
+    reading engraved by Verovio as SVG, with Verovio.jl\\
     \bottomrule
   \end{tabularx}
   \caption{The main functions of Hathor.}
@@ -204,6 +206,31 @@ the \texttt{dynamics} attribute of MusicXML's \texttt{sound}, a percentage of fo
 MusicXML takes forte to be; the damper pedal becomes controller 64; a part's \texttt{midi-instrument} gives its
 channel and program. Grace notes, unpitched notes and repeats are left out, the last because playing out a repeat is a
 performance decision a score leaves open.
+
+\subsection{Engraving a reading}
+
+A reading is engraved by Verovio, through Verovio.jl, whose library is Verovio 6.5.0 built to read Humdrum but not to
+write it. Verovio.jl is a weak dependency of Hathor: \fn{engrave} and \fn{kern\_mei} are declared in Hathor and written
+in a package extension, \texttt{HathorVerovioExt}, which Julia loads when both packages are loaded, so that Hathor
+alone does not download Verovio's library; called without it, they say that \texttt{using Verovio} is needed. A score
+in MusicXML or MEI, as Zeus and homr write it, is given to Verovio as it is. A reading in \krn\ is first made one
+Humdrum document by \fn{kern\_document}, as the models write it in four shapes: whole (SMT, though its spines are
+named \texttt{**ekern\_1.0}, renamed \texttt{**kern}); without its line of spine names and its last line (Transcoda,
+given $n$ times \texttt{**kern} and $n$ times \texttt{*-}, $n$ the fields of its first line); a stave ending with a
+malformed last line (Jazzmus's \texttt{*-} beside \texttt{*b:none}, replaced); and several staves joined by
+\fn{read\_lead\_sheet} with lines \texttt{!!linebreak}. Joining is a fold over the readings with a state: for each
+spine, the clef, key signature, key and metre in force, keyed by kind. A reading after the first loses its spine
+names and last line, and the opening interpretations that equal the state, which Verovio would read as changes and
+mark with courtesy signatures at the end of each system; the line break becomes \texttt{!!linebreak:original}, which
+Verovio reads as a system break. The state is kept for each number of fields, as a model may write a line with a field
+too many, and a state reset by it would let the next stave restate everything. Two readings whose spine counts differ
+where they meet cannot be joined without inventing spine splits, and \fn{kern\_document} refuses them.
+
+The check reads a scale written as Transcoda writes it, in MEI, back through \fn{mei\_timeline}: eight notes at onsets
+$0, 1, \ldots, 7$ crotchets, each lasting one, from \texttt{c4} to \texttt{c5}. On readings of the models themselves, a
+GrandStaff system by the first SMT engraves as its image, a lead sheet of nine staves by Jazzmus, with
+\texttt{breaks = "encoded"}, with a system break at the end of each stave and no courtesy signatures, and a page by Transcoda as its first bars and then the
+whole-bar rests on which its reading loops.
 
 \section{Linearized MusicXML}
 \label{sec:lmx}

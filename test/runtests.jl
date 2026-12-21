@@ -1,6 +1,6 @@
 # Tests of Hathor.jl on staves written here, in the layout and encodings of PrIMuS: PrIMuS itself, which states no
 # licence, is not redistributed, and Hathor is checked on it by a local run.
-using Hathor, MIDI, Random, Seshat, Test
+using Hathor, MIDI, Random, Seshat, Test, Verovio
 
 """A folder of `n` staves in PrIMuS's layout, `package_aa/<id>/<id>.png`, `.agnostic` and `.semantic`, and a folder of a stave without its semantic file."""
 function staves_folder(n::Int)
@@ -276,6 +276,31 @@ const KERN_TEST_SCORE = """<?xml version="1.0" encoding="UTF-8"?>
 			"==\t==\t==", "*-\t*-\t*-", ""]
 	end
 
+	@testset "Readings in **kern made one Humdrum document: spine names given to a reading without them, a last line of *- for each spine, SMT's spine names, the staves of a lead sheet joined at a line break without restating what is in force" begin
+		@test kern_document("*clefG2\t*clefF4\n4c\t4C\n=\t=\n") == "**kern\t**kern\n*clefG2\t*clefF4\n4c\t4C\n=\t=\n*-\t*-\n"
+		# the second stave restates its clef, left out, and changes its metre, kept
+		staves = "**ekern_1.0\t**mxhm\n*clefG2\t*\n*M4/4\t*\n1c\tC\n*-\t*b:none\n!!linebreak\n**kern\t**mxhm\n*clefG2\t*\n*M3/4\t*\n2.d\tD:min\n*-\t*-\n"
+		@test split(kern_document(staves), '\n') == ["**kern\t**mxhm", "*clefG2\t*", "*M4/4\t*", "1c\tC", "!!linebreak:original", "*M3/4\t*", "2.d\tD:min", "*-\t*-", ""]
+		# a line of three fields in a reading of two, written by mistake, does not lose the clef in force
+		@test split(kern_document("**kern\t**mxhm\n*clefG2\t*\n2c\tC\t.\n2e\t.\n*-\t*-\n!!linebreak\n**kern\t**mxhm\n*clefG2\t*\n1d\tD\n*-\t*-\n"), '\n') ==
+			["**kern\t**mxhm", "*clefG2\t*", "2c\tC\t.", "2e\t.", "!!linebreak:original", "1d\tD", "*-\t*-", ""]
+		@test_throws ArgumentError kern_document("**kern\n4c\n*-\n!!linebreak\n**kern\t**kern\n4c\t4e\n*-\t*-\n")
+		@test_throws ArgumentError kern_document("!!linebreak\n")
+	end
+	@testset "Readings engraved by Verovio: a scale in **kern as Transcoda writes it, in MEI and as SVG, and a MusicXML score" begin
+		# two bars of 4/4 in crotchets, from middle C (c) to the C above it (cc)
+		scale = "*clefG2\n*M4/4\n4c\n4d\n4e\n4f\n=\n4g\n4a\n4b\n4cc\n==\n"
+		mei = Hathor.EzXML.parsexml(kern_mei(scale))
+		timeline = mei_timeline(mei, "scale")
+		@test timeline.kind == fill("note", 8)
+		@test timeline.onset == 0:7
+		@test timeline.duration == fill(1, 8)
+		notes = findall("//*[local-name()='note']", mei)
+		@test [note["pname"] * note["oct"] for note in notes] == ["c4", "d4", "e4", "f4", "g4", "a4", "b4", "c5"]
+		pages = engrave(scale)
+		@test length(pages) == 1 && startswith(pages[1], "<svg")
+		@test startswith(only(engrave(Hathor.EzXML.parsexml(KERN_TEST_SCORE))), "<svg")
+	end
 	@testset "A YOLO detector of Ultralytics, read from the file it saves: the page scaled and padded, the boxes of its places, the overlapping ones of a class removed, and their corners on the page" begin
 		detector = load_yolo(small_detector(joinpath(mktempdir(), "detector.pt")))
 		# a page of 128 by 64 pixels is read at 64 by 32 (half its size, a multiple of 32 already): two places of 32
