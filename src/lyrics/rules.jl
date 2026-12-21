@@ -324,19 +324,35 @@ function vowel_cuts(letters::Vector{Char}, parameters::Dict)
 	cuts
 end
 
+const HYPHENATION_FOLDER = joinpath(@__DIR__, "hyphenation")
+
+# The file of hyphenation patterns for the words: the one `hyphenation_patterns` names, or the one `language_patterns`
+# gives for the first of the `languages` the text was read in that has one ("" for none)
+function patterns_file(parameters::Dict)
+	file = parameters["hyphenation_patterns"]
+	if isempty(file)
+		by_language = get(parameters, "language_patterns", Dict{String, Any}())
+		language = findfirst(l -> haskey(by_language, l), split(get(parameters, "languages", ""), '+'))
+		language === nothing && return ""
+		file = by_language[split(parameters["languages"], '+')[language]]
+	end
+	dirname(file) == "" ? joinpath(HYPHENATION_FOLDER, file) : file
+end
+
 """
 	hyphenate(word, parameters) -> Vector{String}
 
-The syllables of `word`: cut by the hyphenation patterns of TeX in the file `hyphenation_patterns` names (Liang's
-method), or, when it names none, by its vowels (`vowels`, `clusters`, `onsets`). Marks before the first letter and after
-the last stay with the first and last syllables.
+The syllables of `word`: cut by the hyphenation patterns of TeX (Liang's method) in the file `hyphenation_patterns`
+names, or, when it names none, in the file `language_patterns` gives for the `languages` the text was read in (Latin's,
+`lat`, those of liturgical Latin); or otherwise by its vowels (`vowels`, `clusters`, `onsets`). Marks before the first
+letter and after the last stay with the first and last syllables.
 """
 function hyphenate(word::AbstractString, parameters::Dict)
 	characters = collect(word)
 	first_letter, last_letter = findfirst(isletter, characters), findlast(isletter, characters)
 	first_letter === nothing && return [String(word)]
 	letters = lowercase.(characters[first_letter:last_letter])
-	file = parameters["hyphenation_patterns"]
+	file = patterns_file(parameters)
 	cuts = isempty(file) ? vowel_cuts(letters, parameters) : pattern_cuts(letters, hyphenation_patterns(file))
 	bounds = vcat(0, cuts, length(letters))
 	pieces = [String(characters[first_letter + bounds[p]:first_letter + bounds[p + 1] - 1]) for p in 1:length(bounds) - 1]
@@ -405,14 +421,16 @@ const LYRIC_STEPS = Pair{Symbol, Function}[:syllables => cut_syllables!, :lyric_
 	:staves => assign_staves!, :verses => number_verses!, :notes => tie_syllables!, :split_words => split_words!]
 
 """
-	apply_lyric_rules(rules, page, lines) -> LyricState
+	apply_lyric_rules(rules, page, lines; languages = "") -> LyricState
 
-The steps of `rules` applied in order to the `lines` read around the staves of `page`.
+The steps of `rules` applied in order to the `lines` read around the staves of `page`, in `languages` (as Tesseract
+names them, `"deu"`, `"ita+lat"`), which the steps are given as the parameter `languages`.
 """
-function apply_lyric_rules(rules::LyricRules, page::NotedPage, lines::Vector{ReadBand})
+function apply_lyric_rules(rules::LyricRules, page::NotedPage, lines::Vector{ReadBand}; languages::AbstractString = "")
 	state = LyricState(page, lines)
+	parameters = merge(rules.parameters, Dict{String, Any}("languages" => String(languages)))
 	for (_, step) in rules.steps
-		step(state, rules.parameters)
+		step(state, parameters)
 	end
 	state
 end

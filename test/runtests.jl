@@ -489,6 +489,11 @@ const KERN_TEST_SCORE = """<?xml version="1.0" encoding="UTF-8"?>
 		write(patterns, join(["hy3ph", "he2n", "hena4", "hen5at", "1na", "n2at", "1tio", "2io", "o2n"], "\n"))
 		@test hyphenate("hyphenation", merge(parameters, Dict("hyphenation_patterns" => patterns))) == ["hy", "phen", "ation"]
 		rm(patterns)
+		# Latin text cut by the patterns of liturgical Latin Hathor holds, every vowel of a hiatus its own syllable, as the
+		# books of chant print them; German, which has none, by its vowels
+		latin = merge(parameters, Dict("languages" => "ita+lat"))
+		@test ([hyphenate(w, latin) for w in ("Kyrie", "eleison", "Gloria", "Spiritui")], hyphenate("Gloria", merge(parameters, Dict("languages" => "deu")))) ==
+			([["Ky", "ri", "e"], ["e", "le", "i", "son"], ["Glo", "ri", "a"], ["Spi", "ri", "tu", "i"]], ["Glo", "ria"])
 
 		# "schönen" printed whole from 180 to 320 and tied to the note at 300, the note at 200 left free under it: cut into
 		# schö (its 4 of 7 characters, 180 to 260) on the note at 200 and nen on the note at 300; not when the note at 200

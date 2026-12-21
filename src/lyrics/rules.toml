@@ -35,10 +35,18 @@ slur_cost = 1.0
 split_reach = 0.5
 
 # How words are cut into syllables: by the hyphenation patterns of TeX in this file (hyph-utf8's hyph-LANG.pat.txt,
-# for instance hyph-de-1996.pat.txt for German), or, when it is empty, by their vowels: each run of vowels a syllable,
-# one consonant between two going with the vowel after it, more cut before the last, or before the last two when they
-# are one of the onsets; a cluster counts as one consonant
+# for instance hyph-de-1996.pat.txt for German); when it is empty, by the patterns language_patterns gives for the
+# language the text was read in; and otherwise by their vowels: each run of vowels a syllable, one consonant between two
+# going with the vowel after it, more cut before the last, or before the last two when they are one of the onsets; a
+# cluster counts as one consonant
 hyphenation_patterns = ""
 vowels = "aeiouyàáâãäåæèéêëìíîïòóôõöøœùúûüýÿ"
 clusters = ["sch", "ch", "ck", "ph", "rh", "th", "qu", "gn"]
 onsets = ["bl", "br", "cl", "cr", "dr", "fl", "fr", "gl", "gr", "pl", "pr", "tr"]
+
+# The hyphenation patterns of each language, by its name for Tesseract, used when hyphenation_patterns is empty; a file
+# named without a folder is one of src/lyrics/hyphenation. TeX's patterns of most languages are made for typesetting and
+# leave out the cuts between two vowels and those near a word's ends, which singing needs; those of liturgical Latin,
+# made with the Monastery of Solesmes for the books of chant, cut every syllable sung (Ky-ri-e e-le-i-son)
+[language_patterns]
+lat = "hyph-la-x-liturgic.pat.txt"

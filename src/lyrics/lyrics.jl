@@ -26,7 +26,8 @@ The lyrics of the page at `image`, in four parts each of which can be replaced: 
 of music `notes` ([`read_notes`](@ref)), by default a new [`HomrNoteReader`](@ref); the lines of text around its staves found by `lines` ([`find_text_lines`](@ref));
 those lines read by `text`, any reader of text of Seshat, by default Tesseract's models of tessdata_best for
 `languages` (`"deu"`, `"ita+lat"`, [`load_tesseract`](@ref)), with `lexicon` ([`read_bands`](@ref)); and the lyric
-`rules` ([`LyricRules`](@ref)), which cut the lines into syllables and tie them to notes. `notes` may be a
+`rules` ([`LyricRules`](@ref)), which cut the lines into syllables, by the hyphenation patterns of `languages` when
+it has them, and tie them to notes. `notes` may be a
 [`NotedPage`](@ref) already read. [`lyrics_music_xml`](@ref) writes the syllables into the page's MusicXML.
 """
 function read_lyrics(image::AbstractString; notes = nothing, lines::LineFinder = StaveBandFinder(), text = nothing,
@@ -36,7 +37,7 @@ function read_lyrics(image::AbstractString; notes = nothing, lines::LineFinder =
 	bands = find_text_lines(lines, bytes, page)
 	reader = text === nothing ? load_tesseract(languages) : text
 	read = read_bands(reader, bytes, bands; lexicon)
-	state = apply_lyric_rules(rules, page, read)
+	state = apply_lyric_rules(rules, page, read; languages)
 	LyricsReading(page, read, state.syllables, rules)
 end
 
