@@ -42,13 +42,15 @@
   reading a score means for a machine, printed and handwritten scores, how a neural network learns, what a model is,
   what can be done with transcribed music, training data and the published models.}
 \fact{Chapter 3}{Music as data: the corpora models learn from and are measured on.}
-\fact{Chapter 4}{The models one by one: their parts, a diagram, how they read, and how well; SMT++, Jazzmus and
-  homr, run by Hathor.}
+\fact{Chapter 4}{The models one by one: their parts, a diagram, how they read, and how well; SMT++, Jazzmus,
+  Zeus, Transcoda and homr, run by Hathor.}
 \fact{Chapter 5}{Fine-tuning: taking a published model to pages of another kind, what to keep and what to train,
   Jazzmus as a worked example, the pages to train on, choosing the settings, and measuring the result.}
 \fact{Chapter 6}{Asking the archive: what a knowledge base holds and how its database is laid out, finding passages
   by words and by meaning, retrieval-augmented generation in six steps, scores as a table of notes, and searching by
   melody.}
+\fact{Appendix}{Hathor's functions met in the Companion, each with an example and what it printed: the formats,
+  and the readers SMT++, Transcoda, Zeus, Jazzmus and homr.}
 \fact{Examples}{Engraved with Verovio from the sources in \texttt{resources/music} (Humdrum, ABC, MEI, MusicXML and
   Plaine \& Easie); the tune written in the five formats gives the same 14 notes in each.}
 \fact{Pages}{Scans of manuscripts and prints from the 10th to the 19th century, from Wikimedia Commons and the
@@ -1650,7 +1652,7 @@ they defined \term{Linearized MusicXML}, MusicXML written in a line: the element
 a token, leaving out what can be worked out from the rest, such as a note's duration from its note value and dots.
 One bar of 246 lines of MusicXML becomes 96 tokens; written back, it is MusicXML again. Dynamics, the styles of bar
 lines and pedal marks are left out, about 4\% of the elements of a score. The authors published the weights under
-CC BY-SA; Hathor does not run them.
+CC BY-SA, and Hathor reads with them (Appendix~\ref{app:functions}).
 
 \subsection{Its parts}
 
@@ -2894,6 +2896,305 @@ use the American ones (Table~\ref{tab:names}).
   \caption{The names of this Companion and their American equivalents.}
   \label{tab:names}
 \end{table}
+
+\chapter{Hathor's functions}
+\label{app:functions}
+
+This appendix shows the functions of Hathor met in this Companion, each with an example and what it printed. The
+examples were run in one Julia session, in the order given, with Hathor 0.1.4, Seshat 0.1.90 and Verovio.jl 0.1.5,
+on an Apple M4 with 10 cores, Julia on 10 threads; the measure of the Jazzmus reading was taken in a second session,
+from the reading saved. The lines that only print the results are left out of the code, and tables are printed a row to a line; where an
+output is long, a line \texttt{...} marks what is left out. The functions take more
+settings than these examples use, each described in Julia's help (\texttt{?read\_score} in the REPL). The examples
+read the tune of Chapter~\ref{chap:score}, written in MusicXML and MEI, and the page of FP-GrandStaff of
+Figure~\ref{fig:page15}, saved as \texttt{tune.musicxml}, \texttt{tune.mei} and \texttt{page.png}.
+
+\section{The formats}
+
+\fn{music\_xml\_timeline} gives every element of the bars of a MusicXML score with when it happens and how long it
+lasts, in crotchets, as exact fractions: here the attributes of the first bar (clef, key, time), then the notes, a
+crotchet each until the minim of the second bar (Section~\ref{sec:formats}).
+
+\begin{Verbatim}[fontsize=\footnotesize]
+using Hathor
+t = music_xml_timeline("tune.musicxml")
+\end{Verbatim}
+\begin{Verbatim}[fontsize=\footnotesize]
+(:element, :part, :measure, :kind, :onset, :duration); 16 rows
+1  P1  1  attributes  0//1  0//1
+2  P1  1  note  0//1  1//1
+3  P1  1  note  1//1  1//1
+4  P1  1  note  2//1  1//1
+5  P1  1  note  3//1  1//1
+6  P1  2  note  4//1  1//1
+7  P1  2  note  5//1  1//1
+8  P1  2  note  6//1  2//1
+...
+\end{Verbatim}
+
+\fn{validate\_music\_xml} checks a file against the schema of MusicXML 4.0, downloaded the first time, and gives
+the errors it finds, here none; \fn{music\_xml\_kern} writes the score in \texttt{**kern}.
+
+\begin{Verbatim}[fontsize=\footnotesize]
+validate_music_xml("tune.musicxml")
+print(music_xml_kern("tune.musicxml"))
+\end{Verbatim}
+\begin{Verbatim}[fontsize=\footnotesize]
+XMLSchemaError[]
+**kern
+*part1
+*staff1
+*clefG2
+*k[]
+*M4/4
+4c
+4c
+4g
+4g
+=2
+4a
+...
+4d
+2c
+==
+*-
+\end{Verbatim}
+
+\fn{music\_xml\_midi} makes a MIDI file of the score: a first track with its tempos and signatures, then a track
+for each part. Its notes, read back with MIDI.jl, each with its pitch, its start and length in ticks, 960 to the
+crotchet, and how hard it is struck:
+
+\begin{Verbatim}[fontsize=\footnotesize]
+using MIDI
+midi = music_xml_midi("tune.musicxml")
+notes = getnotes(midi.tracks[2], midi.tpq)
+writeMIDIFile("tune.mid", midi)
+\end{Verbatim}
+\begin{Verbatim}[fontsize=\footnotesize]
+2 tracks, 960 ticks to the crotchet
+C4  0  960  90
+C4  960  960  90
+G4  1920  960  90
+G4  2880  960  90
+...
+\end{Verbatim}
+
+\fn{mei\_timeline} does for MEI what \fn{music\_xml\_timeline} does for MusicXML, every note, chord and rest with
+its bar, stave and layer; the tune's 14 notes are its 14 rows. \fn{validate\_mei} checks a file against the schema of
+MEI 5.1.
+
+\begin{Verbatim}[fontsize=\footnotesize]
+m = mei_timeline("tune.mei")
+validate_mei("tune.mei")
+\end{Verbatim}
+\begin{fullwidth}
+\begin{Verbatim}[fontsize=\scriptsize]
+14 rows
+1  1  1  1  note  0//1  1//1
+2  1  1  1  note  1//1  1//1
+3  1  1  1  note  2//1  1//1
+...
+XMLSchemaError[line 2: Invalid attribute meiversion for element mei, line 5: Expecting element grpSym, got staffGrp,
+line 5: Expecting an element grpSym, got nothing, line 5: Invalid attribute key.sig for element scoreDef]
+\end{Verbatim}
+\end{fullwidth}
+
+The tune's file names MEI 5.0, and the schema of 5.1 accepts neither that version nor, in the file's \texttt{scoreDef},
+the attribute \texttt{key.sig} and a \texttt{staffGrp} where it expects a \texttt{grpSym}. Verovio reads it all the same, as Chapter~\ref{chap:score} shows: a file a program reads is
+not therefore valid, and a check against the schema is what says whether it is.
+
+\section{The readers}
+
+\fn{load\_smt} reads SMT++, downloaded the first time, and \fn{read\_score} reads a page with it, giving its tokens
+and the \texttt{**kern} they make (Section~\ref{sec:reading}). On the page of Figure~\ref{fig:page15}, 63 tokens, read in
+0.4 seconds, the authoritative transcription token for token:
+
+\begin{Verbatim}[fontsize=\footnotesize]
+model = load_smt()
+tokens, text = read_score(model, "page.png")
+print(text)
+\end{Verbatim}
+\begin{Verbatim}[fontsize=\footnotesize]
+63 tokens, 0.4 s
+*clefG2  *clefG2
+*k[]     *k[]
+*M2/4    *M2/4
+8.gL     8.ggL
+16aJk    16aaJk
+8gL      8ggL
+16aL     16aaL
+16bJ     16bbJ
+=        =
+*-       *-
+\end{Verbatim}
+
+\fn{kern\_document} makes a reading one Humdrum document, with the first line of \texttt{**kern}s that SMT++ does
+not write; \fn{engrave} engraves it with Verovio, as SVG, and \fn{kern\_mei} writes it in MEI, which
+\fn{mei\_timeline} reads (Section~\ref{sec:verovio}). Both need Verovio.jl, loaded with \texttt{using Verovio}.
+
+\begin{Verbatim}[fontsize=\footnotesize]
+using Verovio
+document = kern_document(text)
+pages = engrave(text; adjustPageHeight = true, footer = "none")
+write("page15.svg", first(pages))
+write("page15.mei", kern_mei(text))
+e = mei_timeline("page15.mei")
+validate_mei("page15.mei")
+\end{Verbatim}
+\begin{Verbatim}[fontsize=\footnotesize]
+**kern  **kern
+*clefG2 *clefG2
+...
+1 page, 16755 bytes of SVG
+1    1  1  note  0//1  3//4
+2    1  1  note  3//4  1//4
+3    1  1  note  1//1  1//2
+4    1  1  note  3//2  1//4
+5    1  1  note  7//4  1//4
+XMLSchemaError[line 4: Invalid attribute meiversion
+for element mei]
+\end{Verbatim}
+
+The dotted quaver, the semiquaver, the quaver and the two semiquavers of the lower stave come out as 3/4, 1/4, 1/2,
+1/4 and 1/4 of a crotchet, filling the two crotchets of the bar. The one error is the version: Verovio writes
+\texttt{meiversion="6.0-dev"}, the version of MEI still being made, which the schema of 5.1 does not accept.
+
+\fn{load\_transcoda} reads Transcoda, and \fn{read\_score} reads a page with it (Section~\ref{sec:transcodahathor}).
+Given the same one bar of FP-GrandStaff, it went astray: it opened three staves instead of two, then wrote tremolo
+marks and lines of nothing until it reached its limit of 2,048 tokens, in 15.5 seconds.
+
+\begin{Verbatim}[fontsize=\footnotesize]
+transcoda = load_transcoda()
+tokens, text = read_score(transcoda, "page.png")
+print(text)
+\end{Verbatim}
+\begin{Verbatim}[fontsize=\footnotesize]
+2047 tokens, 15.5 s
+*clefG2  *clefG2  *clefG2
+*k[]     *k[]     *k[]
+*M4/4    *M4/4    *M4/4
+*tremolo *        *
+*        *        *tremolo
+...
+.        .        .
+.        .        .
+\end{Verbatim}
+
+Transcoda was trained on whole pages, scaled to 1,050 pixels wide, and a single bar is nothing like them. A model
+that writes one token after another can fall into repeating itself on an image it cannot make sense of, and then
+stops only at its limit: a reminder to give each model the kind of image it was trained on
+(Section~\ref{sec:transcoda}).
+
+\fn{load\_zeus} reads one of the Zeus models, here that trained on GrandStaff; \fn{read\_system} reads a system
+into Linearized MusicXML, and \fn{lmx\_music\_xml} makes MusicXML of it (Section~\ref{sec:zeus}).
+
+\begin{Verbatim}[fontsize=\footnotesize]
+zeus = load_zeus(:zeus_grandstaff_lmx)
+tokens, lmx = read_system(zeus, "page.png")
+write("zeus.musicxml", string(lmx_music_xml(lmx)))
+print(music_xml_kern("zeus.musicxml"))
+\end{Verbatim}
+\begin{fullwidth}
+\begin{Verbatim}[fontsize=\scriptsize]
+58 tokens, 0.0 s
+measure key:fifths:0 time beats:2 beat-type:4 clef:G2 staff:1 clef:F4 staff:2 G5 voice:1 eighth stem:down staff:1 ...
+\end{Verbatim}
+\end{fullwidth}
+\begin{Verbatim}[fontsize=\footnotesize]
+**kern     **kern
+*part1     *part1
+*staff2    *staff1
+*clefF4    *clefG2
+*k[]       *k[]
+*M2/4      *M2/4
+16ryy      8gg\L
+8.g\L      .
+.          16aa\Jk
+.          4gg\
+16a\Jk     .
+4B\        .
+...
+\end{Verbatim}
+
+Zeus read the system in less than a tenth of a second, but not rightly: it put the lower stave in the bass clef,
+where the page has a treble clef, and the values it wrote on each stave add up to more than the two crotchets of the
+bar. The model was trained on the piano music of GrandStaff, where the lower stave is mostly in the bass clef, which is
+most likely why it wrote one here.
+
+\fn{load\_smt} reads Jazzmus by its name, and \fn{load\_yolo} the detector of staves its authors published with
+it; \fn{read\_lead\_sheet} finds the staves of a lead sheet, reads each, and joins the readings
+(Section~\ref{sec:jazzmushathor}). On a test page of JAZZMUS (CC BY-NC 4.0), \emph{Douce Ambiance}, handwritten, it found 9 staves
+and read them in 8.4 seconds; \fn{kern\_document} joins the readings as the authors' transcription is written, at a
+line \texttt{!!linebreak:original} without the clef, key and metre again, and Seshat's \fn{error\_rates} compares the
+two.
+
+\begin{Verbatim}[fontsize=\footnotesize]
+using Seshat
+jazzmus = load_smt(:jazzmus)
+detector = load_yolo(joinpath(download_smt(:jazzmus), "yolo_staff_detector.pt"))
+staves, readings, text = read_lead_sheet(jazzmus, detector, "image.jpg")
+reference = read("reference.krn", String)
+error_rates(kern_document(text), reference)
+\end{Verbatim}
+\begin{fullwidth}
+\begin{Verbatim}[fontsize=\scriptsize]
+9 staves, 8.4 s
+**kern   **mxhm
+*clefG2   *
+*k[b-e-]   *
+*B-:   *
+*M4/4   *
+=   =
+8ddL   .
+...
+(cer = 0.11203319502074689, wer = 0.17519685039370078, characters = 1928, words = 508, character_errors = 216,
+ word_errors = 89)
+\end{Verbatim}
+\end{fullwidth}
+
+The words of \fn{error\_rates} are here the fields of the \texttt{**kern}, each note or chord symbol: 11.2\% of the
+characters and 17.5\% of the fields are wrong. Of the lines that differ from the transcription, 30 differ only in the
+chord symbol (\emph{Eb:hdim7} for \emph{Eb:maj7}, \emph{D:7} for \emph{G:min}), 27 only in the melody, 15 of them by
+the mark \texttt{X} the transcription puts on an accidental written out where the key would not need it, and 5 in
+both; 16 lines are added, left out or set differently. Leaving the marks \texttt{X} aside, more lines are wrong in the
+chords than in the melody.
+
+homr reads a page in the steps of Section~\ref{sec:homr}, each a function: \fn{homr\_page} cuts the photograph to the
+sheet; \fn{segment\_page} says what each pixel belongs to; \fn{homr\_symbols}, \fn{homr\_staves} and
+\fn{homr\_systems} find the symbols, staves and systems; \fn{homr\_read\_staves} reads each stave; and
+\fn{write\_homr\_music\_xml} writes the score in MusicXML. \fn{download\_homr} downloads its six networks the first
+time, 156 MB in all. On a photograph of a printed page of Liszt, headed \emph{6. A Minor}, one of homr-photo-pages,
+40 photographs of eight printed pages (CC BY-NC-SA 4.0):
+
+\begin{Verbatim}[fontsize=\footnotesize]
+download_homr()
+page = homr_page("photo.jpg")
+classes = segment_page(load_homr_segnet(), page.grey)
+symbols = homr_symbols(page, classes)
+staves = homr_place_symbols!(homr_staves(symbols), symbols)
+systems = homr_systems(symbols, staves, load_homr_relations())
+images = homr_stave_images(symbols, systems)
+readings = homr_read_staves(load_homr_transformer(), load_homr_numbers(),
+	images, page)
+write_homr_music_xml("photo.musicxml", homr_voices(readings))
+\end{Verbatim}
+\begin{Verbatim}[fontsize=\footnotesize]
+10 staves, 5 systems, 38.0 s
+394 notes in 26 bars
+**kern         **kern
+*part1         *part1
+*staff2        *staff1
+*clefF4        *clefG2
+*k[]           *k[]
+*M2/4          *M2/4
+8E 8c` 8A 8AA  8e 8cc 8aa' 8a
+8r             16.r
+.              32a
+4r             (16aLL
+...
+\end{Verbatim}
+
+The page is read whole on the processor, in 38 seconds, from the photograph to a score that \fn{music\_xml\_timeline}, \fn{music\_xml\_kern} and \fn{music\_xml\_midi} read like any other.
 
 \backmatter
 \chapter{References}
