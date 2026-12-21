@@ -45,7 +45,7 @@
 \fact{Chapter 4}{The models one by one: their parts, a diagram, how they read, and how well; SMT++, Jazzmus,
   Zeus, Transcoda and homr, run by Hathor.}
 \fact{Chapter 5}{The voice: its staves and clefs, the words under the notes (syllables, melismas, elisions, verses),
-  how MusicXML, MEI, Humdrum, ABC and GABC hold them, the corpora with words, what the models and Audiveris do with
+  what a reader of an opera score must recognise, how MusicXML, MEI, Humdrum, ABC and GABC hold them, the corpora with words, what the models and Audiveris do with
   them, the models of plainchant that read notes and words together, and reading the words with Seshat.}
 \fact{Chapter 6}{Fine-tuning: taking a published model to pages of another kind, what to keep and what to train,
   Jazzmus as a worked example, the pages to train on, choosing the settings, and measuring the result.}
@@ -2512,6 +2512,43 @@ notes themselves:
 In plainchant the words come first: the neumes or the square notes stand over the syllables they decorate
 (Figures~\ref{fig:stgallen} and~\ref{fig:square}), a group of notes over a syllable, and the text of a chant can
 run for lines with long melismas on a single vowel.
+
+\section{What a reader of an opera score must recognise}
+\label{sec:operarecognise}
+
+An opera score shows how much a reader of vocal music has to do. A system of recognition must recognise several
+kinds of information at once (Table~\ref{tab:operarecognise}), and none of them can be read alone: a note's pitch
+depends on the clef and the key signature at the start of its stave, a syllable's place depends on the notes above
+it, and a stave's voice on a name written on the first page of the act.
+
+\begin{table}
+  \small
+  \begin{tabularx}{\linewidth}{@{}P{32mm}L@{}}
+    \toprule
+    What is on the page & What must be recognised\\
+    \midrule
+    Staves & the five lines of each stave, and how the staves are grouped into systems, by brackets and braces\\
+    Notes & note heads, stems, beams and flags\\
+    Pitch & the place of each note head on its stave, read with the clef, the key signature and the accidentals\\
+    Rhythm & note values, rests, dots, ties and tuplets\\
+    Words & the syllables under the notes, in German, Italian, French, English, Latin, Russian and other languages,
+    and the hyphens and extenders between them\\
+    Alignment & which syllable is sung to which note, through melismas and elisions\\
+    Voices & which stave is the soprano's, the alto's, the tenor's or the bass's, and which character sings it\\
+    Expression & dynamics, articulation, ornaments and slurs\\
+    \bottomrule
+  \end{tabularx}
+  \caption{What a system must recognise to read a page of an opera score.}
+  \label{tab:operarecognise}
+\end{table}
+
+An opera adds a complication of its own: it often has several vocal parts in one system, each with its words printed
+under its own stave. In an ensemble each character sings words of their own at the same moment, and a chorus can sing
+other words again, so that a system can hold four or five lines of text, in step with four or five staves of notes,
+between and around the staves of the orchestra. A syllable has to be tied not only to the right note but to the
+right stave: the line of words under one stave also stands above the next, and on a crowded page it can be as near
+to the notes below it as to its own. The models of Chapter~\ref{chap:models} read the staves, notes, pitches and rhythms of such a page and leave
+its words, their alignment and the names of its voices to others (Section~\ref{sec:voicemodels}).
 
 \section{How the formats hold the words}
 \label{sec:lyricformats}
