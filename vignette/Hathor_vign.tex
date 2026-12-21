@@ -105,7 +105,7 @@ Table~\ref{tab:api} lists what it offers.
     \fn{mei\_timeline}, \fn{validate\_mei}, \fn{validate\_music\_xml} & an MEI score in exact time; MEI and
     MusicXML checked against their schemas\\
     \fn{kern\_document}, \fn{kern\_mei}, \fn{engrave} & a reading in \krn\ made one Humdrum document; in MEI; any
-    reading engraved by Verovio as SVG, with Verovio.jl\\
+    reading engraved by Verovio as SVG, an optional extension that needs Verovio.jl\\
     \bottomrule
   \end{tabularx}
   \caption{The main functions of Hathor.}
@@ -209,9 +209,10 @@ performance decision a score leaves open.
 
 \subsection{Engraving a reading}
 
-A reading is engraved by Verovio, through Verovio.jl, whose library is Verovio 6.5.0 built to read Humdrum but not to
-write it. Verovio.jl is a weak dependency of Hathor: \fn{engrave} and \fn{kern\_mei} are declared in Hathor and written
-in a package extension, \texttt{HathorVerovioExt}, which Julia loads when both packages are loaded, so that Hathor
+A reading is engraved by Verovio, through Verovio.jl, whose library is Verovio 6.5.0, which reads Humdrum; Verovio.jl
+does not write it. Engraving is an optional extension of Hathor that needs Verovio.jl. Verovio.jl is an optional dependency:
+load it, and Hathor engraves its readings. \fn{engrave} and \fn{kern\_mei} are declared in Hathor and written in its
+package extension, \texttt{HathorVerovioExt}, which Julia loads when Verovio.jl is loaded beside Hathor, so that Hathor
 alone does not download Verovio's library; called without it, they say that \texttt{using Verovio} is needed. A score
 in MusicXML or MEI, as Zeus and homr write it, is given to Verovio as it is. A reading in \krn\ is first made one
 Humdrum document by \fn{kern\_document}, as the models write it in four shapes: whole (SMT, though its spines are
