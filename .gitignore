@@ -5,3 +5,5 @@ Manifest.toml
 /vignette/*.aux
 /vignette/*.fls
 /vignette/*.fdb_latexmk
+# The vignette and its Companion are written outside the repository until they are ready
+vignette/
